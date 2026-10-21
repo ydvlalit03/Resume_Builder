@@ -1,0 +1,221 @@
+# Build plan: tasks
+
+Companion to [HLD.md](HLD.md). Work top to bottom. Each task is small enough for 1–3 sessions and ends with something you can run or test.
+
+**How to do every task (the loop):**
+1. Read the HLD section linked in the task.
+2. Write down the API contract or function signature first (request, response, errors).
+3. Write the test first, or at least alongside the code.
+4. Build it. Run it. Hit it with `curl` / HTTPie / Swagger UI (`/docs`).
+5. Commit with a clear message. Tick the box.
+
+Legend: 🎯 = what you will learn · ✅ = done when
+
+---
+
+## M0 — Project setup (½ week)
+
+- [ ] **T0.1 Repo layout + tooling**
+  Create `backend/`, `compiler/`, `web/`, `docs/`. Python with `uv`, ruff (lint + format), mypy, pytest. Pre-commit hooks. `.gitignore`, `.env.example`.
+  🎯 Python project structure, dependency management, why linters and type checkers matter.
+  ✅ `uv run pytest` passes with one dummy test. `pre-commit run --all-files` is clean.
+
+- [ ] **T0.2 Docker Compose with Postgres**
+  `docker-compose.yml` with a `db` service (named volume, healthcheck).
+  🎯 Containers, volumes, networks, healthchecks.
+  ✅ `docker compose up db` and `psql` can connect.
+
+- [ ] **T0.3 FastAPI skeleton + `GET /api/v1/health`**
+  App factory, `config.py` with pydantic-settings, health route that checks the DB. Request-id middleware, structured JSON logging.
+  🎯 ASGI, routing, dependency injection, middleware, 12-factor config.
+  ✅ `curl /api/v1/health` → `{"status":"ok","db":"ok"}` and each log line has a `request_id`.
+
+- [ ] **T0.4 CI**
+  GitHub Actions: ruff, mypy, pytest (with a Postgres service container).
+  🎯 CI pipelines and why "works on my machine" is not enough.
+  ✅ A green check on a pushed commit.
+
+---
+
+## M1 — Backend foundations: data → LaTeX → PDF (weeks 1–2)
+
+- [ ] **T1.1 Resume schema (Pydantic)** — HLD §5.1
+  All sections, stable ids, `grade` tagged union, `layout`. Export the JSON Schema. Create fixtures: `lalit.json` (your real data) and `nasty.json` (special characters everywhere).
+  🎯 Data modelling, validation, discriminated unions, why ids beat array indexes.
+  ✅ Unit tests: valid fixture parses, and bad inputs (CGPA 11/10, missing name, bad URL) give clear errors.
+
+- [ ] **T1.2 Database layer** — HLD §5.2
+  SQLAlchemy 2.0 models for `resumes`, Alembic migration, a repository class (`create`, `get`, `list`, `update_data(id, expected_version, data)`, `soft_delete`).
+  🎯 ORM vs SQL, migrations, JSONB, the repository pattern, **optimistic locking** (`UPDATE … WHERE version = ?`).
+  ✅ Integration tests against real Postgres, including the stale-version case returning "0 rows updated".
+
+- [ ] **T1.3 Resume CRUD APIs** — HLD §6.1
+  `POST /resumes`, `GET /resumes`, `GET /resumes/{id}`, `PUT /resumes/{id}/data`, `PATCH /resumes/{id}`, `DELETE /resumes/{id}`. One error format for 404 / 409 / 422.
+  🎯 REST semantics (PUT vs PATCH, 201 + Location, 204, 409), status codes, request/response models, OpenAPI docs.
+  ✅ API tests for every endpoint and every error. Swagger `/docs` shows clean schemas.
+
+- [ ] **T1.4 LaTeX escaping** — HLD §7.2
+  `latex_escape(s)` (single-pass regex) and `latex_url(s)`. Pure functions in `domain/`.
+  🎯 Injection attacks (same idea as SQL injection and XSS), why chained `.replace()` is buggy, property-based testing with Hypothesis.
+  ✅ Nasty-strings tests pass, and a Hypothesis test confirms no output contains an unescaped special character.
+
+- [ ] **T1.5 Template engine + first ATS template** — HLD §7.2, §8
+  Jinja2 env with `((( )))` delimiters and `finalize=latex_escape`. Template registry reading `meta.yaml`. Adapt Jake's Resume (check licence) into `jake_ats/template.tex.j2`. Endpoints: `GET /templates`, `GET /resumes/{id}/tex`.
+  🎯 Templating engines, separation of data and presentation, safe-by-default design.
+  ✅ `GET /resumes/{id}/tex` for `lalit.json` returns valid LaTeX, and compiling it by hand in Overleaf works.
+
+- [ ] **T1.6 Compiler service** — HLD §8
+  `compiler/Dockerfile` with Tectonic, pre-warm the bundle at build time. Tiny HTTP server: `POST /compile {tex}` → PDF + `X-Page-Count`, 422 with log, 504 on timeout. Non-root, read-only FS, no network, memory/CPU/pids limits, `-Z untrusted`, kill the process group on timeout.
+  🎯 Sandboxing, defence in depth, subprocess handling, timeouts, Docker security flags.
+  ✅ Compiles `lalit.json`'s tex. Attack tests fail safely: `\write18{...}`, `\input{/etc/passwd}`, an infinite loop (`\def\x{\x}\x`) is killed at 10 s, and a huge loop does not OOM the host.
+
+- [ ] **T1.7 Verify ATS text extraction (spike, ½ day)** — HLD §8, §13.2
+  Run `pdftotext` on the Tectonic PDF. Check ligatures (fi, ff), bullets, and special characters come out right. Upload to 2–3 free ATS checkers.
+  🎯 How PDFs store text, why ATS parsers fail, making a decision from evidence.
+  ✅ A short note in `docs/decisions/001-tex-engine.md`: Tectonic or pdfLaTeX, and why.
+
+- [ ] **T1.8 Compile API + cache** — HLD §6.2, §7.1
+  `POST /resumes/{id}/compile` (render → hash → cache → compiler → page count via `pypdf`), `GET /pdfs/{pdf_id}` with immutable cache headers. Log `compile_ms` and `cached`.
+  🎯 Content-addressed caching, HTTP caching headers, service-to-service calls (httpx, timeouts, retries), measuring latency.
+  ✅ First compile < 3 s, second identical compile < 50 ms (cache hit). Logs show both.
+
+- [ ] **T1.9 Export endpoint** — HLD §6.2
+  `GET /resumes/{id}/export`, filename `Name_Role_Resume.pdf` (sanitise: spaces → `_`, strip unsafe characters). Write a `pdf_exported` metric event.
+  🎯 `Content-Disposition`, filename sanitisation.
+  ✅ Browser downloads `Lalit_ML_Engineer_Resume.pdf` and its text is selectable.
+
+**🚩 Gate M1: your own resume exports as one page from the API alone (no UI yet).**
+
+---
+
+## M2 — Frontend foundations (week 2, overlaps M1)
+
+- [ ] **T2.1 Next.js setup + typed API client**
+  Next.js (App Router, TS), Tailwind, shadcn/ui, TanStack Query. Generate types with `openapi-typescript` from `/openapi.json`. Add to CI.
+  🎯 React fundamentals, server vs client components, contract-first frontend/backend integration.
+  ✅ A page lists resumes from the real API with full type safety.
+
+- [ ] **T2.2 Resume list page (`/`)**
+  List, create, delete.
+  🎯 Queries vs mutations, cache invalidation, loading and error states.
+  ✅ Create and delete work without a page reload.
+
+- [ ] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
+  Tabs for every section. Add, remove, and reorder list items. Autosave with a 1 s debounce, send `version`, handle 409.
+  🎯 Controlled forms, `useFieldArray`, debouncing, optimistic UI, conflict handling.
+  ✅ Type, wait 1 s, reload the page, and the data is still there. Two tabs editing → the second gets a clear 409 message.
+
+- [ ] **T2.4 Live PDF preview (F2)** — HLD §7.1
+  Split view, `react-pdf`, compile 2 s after the last save, Refresh button, drop out-of-order responses, show compile errors nicely.
+  🎯 Race conditions in UIs, `AbortController`, rendering PDFs in the browser.
+  ✅ Typing fast never shows an older PDF after a newer one.
+
+- [ ] **T2.5 Template picker with ATS badge (F3)**
+  Grid from `GET /templates`, badge Safe / Not optimised, switching calls `PATCH`.
+  ✅ Switching templates re-renders the same data with no re-entry.
+
+- [ ] **T2.6 Export button (F5)**
+  ✅ Downloads the correctly named PDF.
+
+---
+
+## M3 — AI bullets (weeks 3–4)
+
+- [ ] **T3.1 LLM adapter** — HLD §7.3
+  `LLMClient` interface, `GeminiClient` (structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
+  🎯 Ports and adapters, dependency inversion, testing code that calls paid APIs without paying.
+  ✅ Unit tests use the fake. One manual smoke test hits Gemini.
+
+- [ ] **T3.2 Fact checker** — HLD §7.3
+  Pure function `check(output_bullets, input_text) -> (fixed_bullets, violations)`. Number extraction + `[X%]` replacement. Tech lexicon with aliases.
+  🎯 Writing deterministic guards around non-deterministic systems, regex, normalisation, golden tests.
+  ✅ 30+ unit tests covering invented numbers, invented tech, aliases (`postgres` vs `PostgreSQL`), and numbers that are in the input (must be kept).
+
+- [ ] **T3.3 `POST /ai/bullets` from free text**
+  Prompt (in a versioned file), JSON schema, validate (exactly 3, ≤ `max_bullet_chars`, starts with a verb), fact-check, store in `ai_generations`, return placeholder spans.
+  🎯 Prompt engineering, structured outputs, validation and retry.
+  ✅ Input "Built a RAG chatbot for sports queries using LangChain and Pathway" → 3 bullets, no numbers except `[X%]`, only LangChain/Pathway/RAG as tech.
+
+- [ ] **T3.4 GitHub context fetcher + `GET /github/context`**
+  README (truncated), languages, top-level dirs, last 30 commits. Token auth, cache by HEAD sha, handle 404, private repos, and rate limits.
+  🎯 Consuming third-party REST APIs, rate limits, caching, graceful errors.
+  ✅ Works on 3 of your own repos and returns a clear error for a missing repo.
+
+- [ ] **T3.5 GitHub and Q&A input types**
+  Extend `/ai/bullets` to `type: "github"` and `type: "qa"`.
+  ✅ Bullets from a repo URL mention only tech present in the repo.
+
+- [ ] **T3.6 Per-bullet transforms**
+  `POST /ai/bullets/transform` for regenerate / shorter / more_technical. Same fact check.
+  ✅ "Shorter" always returns fewer characters.
+
+- [ ] **T3.7 Events + daily cap**
+  `POST /ai/events`, a daily AI-call cap returning 429, and a small `GET /metrics/ai` (acceptance rate).
+  🎯 Product metrics, rate limiting.
+  ✅ Acceptance rate is computed from real events.
+
+- [ ] **T3.8 Frontend AI panel**
+  Input-type switcher, show 3 bullets, highlight `[X%]`, accept / edit / regenerate / shorter / more technical, send events. Accepted bullets save through the normal `PUT`.
+  ✅ Full flow works end to end, and Export warns if `[X%]` remains.
+
+- [ ] **T3.9 Eval set**
+  15–20 real project descriptions + repos (yours and friends'). A script runs generation and reports fact-check violations and length failures. Rerun after each prompt change.
+  🎯 Evaluating LLM features like tests, instead of judging by vibes.
+
+**🚩 Gate M3: ≥ 70 % of AI bullets accepted with light or no edits.**
+
+---
+
+## M4 — Polish + dogfood (week 5)
+
+- [ ] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
+  ✅ An overflowing resume shows the banner with the 3 longest bullets, and the shorten loop brings it to 1 page.
+
+- [ ] **T4.2 Duplicate versions (F7)**
+  `POST /resumes/{id}/duplicate` + UI. Log a `version_created` event.
+  ✅ Duplicate "ML Engineer" → "Data Analyst", edit one, and the other is unchanged.
+
+- [ ] **T4.3 Second ATS template + campus template**
+  Campus template may use photo and tables, labelled "Not optimised".
+  ✅ All 3 templates render `lalit.json` and `nasty.json` without errors (add to CI).
+
+- [ ] **T4.4 ATS checker run**
+  Run each ATS-safe template through 2–3 checkers. Record results in `docs/ats-results.md`.
+  ✅ All sections and contact fields extracted.
+
+- [ ] **T4.5 Section reorder & hide (F8, P2)**
+  Uses `layout` in the data. Drag to reorder in the UI.
+
+- [ ] **T4.6 Deploy to VPS**
+  Compose with `web`, `api`, `compiler`, `db`, `caddy` (TLS + basic auth). Internal network for the compiler. Nightly `pg_dump`. A deploy script or GitHub Action.
+  🎯 Reverse proxies, TLS, production config, backups, deploying safely.
+  ✅ Reachable over HTTPS behind basic auth, and a restored backup works.
+
+- [ ] **T4.7 Time-to-tailored-resume metric**
+  Query `version_created` → `pdf_exported` duration.
+  ✅ A number you can compare against the < 15 min target.
+
+**🚩 Gate M4 (MVP done): < 15 min per tailored resume, and you are applying with it for real.**
+
+---
+
+## M5 — Phase 2 (weeks 6–8) — HLD §10
+
+- [ ] **T5.1 JD skill extraction + `POST /match`** (explainable score)
+- [ ] **T5.2 `POST /tailor` + proposal storage** (edits with paths, fact-checked)
+- [ ] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
+- [ ] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
+- [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
+- [ ] **T5.6 Scheduled job fetch + `GET /jobs`**
+- [ ] **T5.7 Application tracker: tables, APIs, kanban board**
+- [ ] **T5.8 Response-rate metric**
+
+**🚩 Gate M5: response rate higher than the week-1 baseline.**
+
+---
+
+## Open questions to settle as you go
+- [ ] Tectonic vs pdfLaTeX (answered by T1.7)
+- [ ] Which 2–3 ATS checkers to standardise on (T4.4)
+- [ ] Job sources with usable APIs for remote, freelance, and YC roles (before T5.4)
+- [ ] Open-source the repo? (Recommended: yes. It is a strong portfolio piece, and you'll already have clean docs and CI.)
