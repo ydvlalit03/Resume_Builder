@@ -65,7 +65,32 @@ docs/       HLD, task plan, decision records
 
 ## Getting started
 
-Setup instructions will be added once milestone M0 is done (Docker Compose, backend skeleton, CI).
+Prerequisites: Docker, and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
+
+```bash
+# 1. Start Postgres
+docker compose up -d --wait db
+
+# 2. Backend
+cd backend
+cp ../.env.example .env
+uv sync
+uv run uvicorn app.main:app --reload --no-access-log
+
+# 3. Check it
+curl localhost:8000/api/v1/health      # {"status":"ok","db":"ok"}
+open http://localhost:8000/docs        # Swagger UI
+```
+
+Tests and checks (from `backend/`):
+
+```bash
+uv run pytest                          # all tests (needs the db container)
+uv run pytest -m "not integration"     # without Postgres
+uv run ruff check . && uv run ruff format . && uv run mypy app tests
+```
+
+Install the git hooks once, from the repo root: `uv run --directory backend pre-commit install`.
 
 ## Docs
 
