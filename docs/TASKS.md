@@ -39,7 +39,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M1 — Backend foundations: data → LaTeX → PDF (weeks 1–2)
 
-- [ ] **T1.1 Resume schema (Pydantic)** — HLD §5.1
+- [x] **T1.1 Resume schema (Pydantic)** — HLD §5.1
   All sections, stable ids, `grade` tagged union, `layout`. Export the JSON Schema. Create fixtures: `lalit.json` (your real data) and `nasty.json` (special characters everywhere).
   🎯 Data modelling, validation, discriminated unions, why ids beat array indexes.
   ✅ Unit tests: valid fixture parses, and bad inputs (CGPA 11/10, missing name, bad URL) give clear errors.

@@ -1,0 +1,140 @@
+{
+  "basics": {
+    "name": "Nasty $#&%_{}~^\\ O'Connor-Smith",
+    "email": "nasty.test+special_chars@example.com",
+    "phone": "+1 (555) 019-2834 ext #42",
+    "location": "Zurich & Geneva, Switzerland <CH>",
+    "links": [
+      {
+        "id": "link_1",
+        "label": "Code & Hacks 100% #1",
+        "url": "https://github.com/nasty-user/repo-with_dashes?param=1&other=2#heading"
+      }
+    ]
+  },
+  "education": [
+    {
+      "id": "edu_nasty_1",
+      "institution": "École Polytechnique Fédérale & MIT (Dept of CS #5)",
+      "degree": "B.Sc. in Math & C++ / AI & Systems ~ 99th %ile",
+      "grade": {
+        "type": "percentage",
+        "value": 98.75
+      },
+      "startYear": 2020,
+      "endYear": 2024,
+      "expected": false
+    }
+  ],
+  "schooling": [
+    {
+      "id": "sch_nasty_1",
+      "level": "XII",
+      "board": "State Board (Math & Science ~ 100%)",
+      "score": "99.2% & Rank #1",
+      "year": 2020
+    }
+  ],
+  "internships": [
+    {
+      "id": "int_nasty_1",
+      "company": "B&O Systems & Co. <Fintech> \"Alpha\"",
+      "role": "C++ & Python Intern (R&D #1)",
+      "start": "2024-06",
+      "end": "2024-09",
+      "location": "Zürich, CH",
+      "bullets": [
+        {
+          "id": "b_n_int_1",
+          "text": "Refactored 10,000+ lines of C++ code using std::variant<int, float> & regex: ~20% faster runtime.",
+          "hidden": false,
+          "source": "manual"
+        },
+        {
+          "id": "b_n_int_2",
+          "text": "Fixed SQL/LaTeX injections: replaced `SELECT * WHERE id='$x'` with parameterized queries ($1, $2).",
+          "hidden": false,
+          "source": "manual"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj_nasty_1",
+      "title": "LaTeX & Math $E=mc^2$ Parser <v2.0>",
+      "context": "hackathon",
+      "contextDetail": "Hacks & Brews #42 @ Zurich",
+      "stack": ["C++20", "Python 3.13", "LaTeX", "Bash & Zsh", "CMake"],
+      "repo": "https://github.com/nasty-user/latex-math-parser",
+      "liveUrl": "https://parser-demo.io/test?query=a%20b&flag=true#top",
+      "start": "2024-01",
+      "end": "2024-02",
+      "bullets": [
+        {
+          "id": "b_n_prj_1",
+          "text": "Parsed complex formulas with symbols: {a_i} * \\sum_{i=1}^n x_i & handled $500k budgets accurately.",
+          "hidden": false,
+          "source": "ai"
+        },
+        {
+          "id": "b_n_prj_2",
+          "text": "Handled tricky strings: <>&\"'\\^~#%$ and unicode characters: résumé, café, naïve, ñ, 日本語.",
+          "hidden": false,
+          "source": "ai"
+        }
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": "pos_nasty_1",
+      "role": "Head of Security & Infrastructure (DevOps #1)",
+      "org": "Hacker's Guild & Free Software Foundation",
+      "start": "2023-01",
+      "end": "2024-01",
+      "bullets": [
+        {
+          "id": "b_n_pos_1",
+          "text": "Maintained 15+ bare-metal servers & automated backups with 99.99% uptime target.",
+          "hidden": false,
+          "source": "manual"
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk_n_1",
+      "category": "Languages & Dialects",
+      "items": ["C/C++", "C# & .NET", "Python & Cython", "LaTeX & TeX", "SQL & PL/pgSQL"]
+    },
+    {
+      "id": "sk_n_2",
+      "category": "Frameworks / Libs & Tools",
+      "items": ["FastAPI & Uvicorn", "React & Next.js", "Docker & K8s (v1.28+)"]
+    }
+  ],
+  "achievements": [
+    {
+      "id": "ach_n_1",
+      "text": "Awarded 1st place & $5,000 cash prize in International Security & Bug Bounty CTF 2024."
+    }
+  ],
+  "interests": [
+    "Compilers & Type Systems",
+    "Cryptography & Zero-Knowledge Proofs (ZKP)"
+  ],
+  "layout": {
+    "order": [
+      "education",
+      "internships",
+      "projects",
+      "skills",
+      "positions",
+      "achievements",
+      "interests"
+    ],
+    "hidden": []
+  }
+}
