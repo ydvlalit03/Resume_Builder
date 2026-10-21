@@ -30,7 +30,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 ASGI, routing, dependency injection, middleware, 12-factor config.
   ✅ `curl /api/v1/health` → `{"status":"ok","db":"ok"}` and each log line has a `request_id`.
 
-- [ ] **T0.4 CI**
+- [x] **T0.4 CI**
   GitHub Actions: ruff, mypy, pytest (with a Postgres service container).
   🎯 CI pipelines and why "works on my machine" is not enough.
   ✅ A green check on a pushed commit.
