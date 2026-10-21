@@ -15,17 +15,17 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M0 — Project setup (½ week)
 
-- [ ] **T0.1 Repo layout + tooling**
+- [x] **T0.1 Repo layout + tooling**
   Create `backend/`, `compiler/`, `web/`, `docs/`. Python with `uv`, ruff (lint + format), mypy, pytest. Pre-commit hooks. `.gitignore`, `.env.example`.
   🎯 Python project structure, dependency management, why linters and type checkers matter.
   ✅ `uv run pytest` passes with one dummy test. `pre-commit run --all-files` is clean.
 
-- [ ] **T0.2 Docker Compose with Postgres**
+- [x] **T0.2 Docker Compose with Postgres**
   `docker-compose.yml` with a `db` service (named volume, healthcheck).
   🎯 Containers, volumes, networks, healthchecks.
   ✅ `docker compose up db` and `psql` can connect.
 
-- [ ] **T0.3 FastAPI skeleton + `GET /api/v1/health`**
+- [x] **T0.3 FastAPI skeleton + `GET /api/v1/health`**
   App factory, `config.py` with pydantic-settings, health route that checks the DB. Request-id middleware, structured JSON logging.
   🎯 ASGI, routing, dependency injection, middleware, 12-factor config.
   ✅ `curl /api/v1/health` → `{"status":"ok","db":"ok"}` and each log line has a `request_id`.
