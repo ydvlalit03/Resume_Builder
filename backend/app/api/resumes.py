@@ -1,0 +1,140 @@
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Response, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.adapters.db.repo import ResumeNotFoundError
+from app.api.deps import ResumeRepoDep
+from app.domain.resume_schema import Basics, ResumeData
+
+router = APIRouter(prefix="/resumes", tags=["resumes"])
+
+
+class ResumeSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    role_label: str
+    template_id: str
+    version: int
+    schema_version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ResumeResponse(ResumeSummary):
+    data: ResumeData
+
+
+def get_default_resume_data() -> ResumeData:
+    return ResumeData(
+        basics=Basics(
+            name="Your Name",
+            email="you@example.com",
+            phone="+1 (555) 000-0000",
+            location="City, Country",
+            links=[],
+        )
+    )
+
+
+class ResumeCreateRequest(BaseModel):
+    title: str = Field(..., min_length=1)
+    role_label: str = Field(..., min_length=1)
+    template_id: str = Field(default="jake_ats", min_length=1)
+    data: ResumeData | None = None
+
+
+class ResumeDataUpdateRequest(BaseModel):
+    version: int = Field(..., ge=1, description="Expected current version for optimistic locking")
+    data: ResumeData
+
+
+class ResumeMetadataUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1)
+    role_label: str | None = Field(default=None, min_length=1)
+    template_id: str | None = Field(default=None, min_length=1)
+
+
+@router.get("", response_model=list[ResumeSummary])
+async def list_resumes(
+    repo: ResumeRepoDep,
+) -> list[ResumeSummary]:
+    """List all active resumes without heavy document data."""
+    resumes = await repo.list()
+    return [ResumeSummary.model_validate(r) for r in resumes]
+
+
+@router.post("", response_model=ResumeResponse, status_code=status.HTTP_201_CREATED)
+async def create_resume(
+    payload: ResumeCreateRequest,
+    response: Response,
+    repo: ResumeRepoDep,
+) -> ResumeResponse:
+    """Create a new resume with structured data and set Location header."""
+    resume_data = payload.data or get_default_resume_data()
+    data_dict = resume_data.model_dump(mode="json")
+
+    created = await repo.create(
+        title=payload.title,
+        role_label=payload.role_label,
+        data=data_dict,
+        template_id=payload.template_id,
+    )
+    response.headers["Location"] = f"/api/v1/resumes/{created.id}"
+    return ResumeResponse.model_validate(created)
+
+
+@router.get("/{resume_id}", response_model=ResumeResponse)
+async def get_resume(
+    resume_id: uuid.UUID,
+    repo: ResumeRepoDep,
+) -> ResumeResponse:
+    """Get complete resume including structured document data."""
+    resume = await repo.get(resume_id)
+    if resume is None:
+        raise ResumeNotFoundError(f"Resume {resume_id} not found")
+    return ResumeResponse.model_validate(resume)
+
+
+@router.put("/{resume_id}/data", response_model=ResumeResponse)
+async def update_resume_data(
+    resume_id: uuid.UUID,
+    payload: ResumeDataUpdateRequest,
+    repo: ResumeRepoDep,
+) -> ResumeResponse:
+    """Atomic update of the whole document with optimistic locking version check."""
+    updated = await repo.update_data(
+        resume_id=resume_id,
+        expected_version=payload.version,
+        data=payload.data.model_dump(mode="json"),
+    )
+    return ResumeResponse.model_validate(updated)
+
+
+@router.patch("/{resume_id}", response_model=ResumeResponse)
+async def update_resume_metadata(
+    resume_id: uuid.UUID,
+    payload: ResumeMetadataUpdateRequest,
+    repo: ResumeRepoDep,
+) -> ResumeResponse:
+    """Update resume metadata (title, role_label, template_id)."""
+    updated = await repo.update_metadata(
+        resume_id=resume_id,
+        title=payload.title,
+        role_label=payload.role_label,
+        template_id=payload.template_id,
+    )
+    return ResumeResponse.model_validate(updated)
+
+
+@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_resume(
+    resume_id: uuid.UUID,
+    repo: ResumeRepoDep,
+) -> Response:
+    """Soft delete resume."""
+    await repo.soft_delete(resume_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

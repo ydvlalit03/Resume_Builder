@@ -23,9 +23,7 @@ def lalit_data() -> dict[str, Any]:
 
 
 @pytest.mark.integration
-async def test_create_and_get_resume(
-    db_session: AsyncSession, lalit_data: dict[str, Any]
-) -> None:
+async def test_create_and_get_resume(db_session: AsyncSession, lalit_data: dict[str, Any]) -> None:
     repo = ResumeRepository(db_session)
 
     created = await repo.create(
@@ -173,9 +171,7 @@ async def test_update_nonexistent_resume_raises_not_found(
 
 
 @pytest.mark.integration
-async def test_update_metadata(
-    db_session: AsyncSession, lalit_data: dict[str, Any]
-) -> None:
+async def test_update_metadata(db_session: AsyncSession, lalit_data: dict[str, Any]) -> None:
     repo = ResumeRepository(db_session)
 
     created = await repo.create(
@@ -196,9 +192,7 @@ async def test_update_metadata(
 
 
 @pytest.mark.integration
-async def test_soft_delete_lifecycle(
-    db_session: AsyncSession, lalit_data: dict[str, Any]
-) -> None:
+async def test_soft_delete_lifecycle(db_session: AsyncSession, lalit_data: dict[str, Any]) -> None:
     repo = ResumeRepository(db_session)
 
     created = await repo.create(

@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import health, resumes
+from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
 from app.logging_config import configure_logging
@@ -29,7 +30,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Fresher Resume Builder API", version="0.1.0", lifespan=lifespan)
     app.middleware("http")(request_context_middleware)
+    register_error_handlers(app)
+
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(resumes.router, prefix=API_PREFIX)
     return app
 
 

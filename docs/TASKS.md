@@ -49,7 +49,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 ORM vs SQL, migrations, JSONB, the repository pattern, **optimistic locking** (`UPDATE … WHERE version = ?`).
   ✅ Integration tests against real Postgres, including the stale-version case returning "0 rows updated".
 
-- [ ] **T1.3 Resume CRUD APIs** — HLD §6.1
+- [x] **T1.3 Resume CRUD APIs** — HLD §6.1
   `POST /resumes`, `GET /resumes`, `GET /resumes/{id}`, `PUT /resumes/{id}/data`, `PATCH /resumes/{id}`, `DELETE /resumes/{id}`. One error format for 404 / 409 / 422.
   🎯 REST semantics (PUT vs PATCH, 201 + Location, 204, 409), status codes, request/response models, OpenAPI docs.
   ✅ API tests for every endpoint and every error. Swagger `/docs` shows clean schemas.
