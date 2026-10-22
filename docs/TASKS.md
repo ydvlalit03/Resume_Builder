@@ -44,7 +44,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Data modelling, validation, discriminated unions, why ids beat array indexes.
   ✅ Unit tests: valid fixture parses, and bad inputs (CGPA 11/10, missing name, bad URL) give clear errors.
 
-- [ ] **T1.2 Database layer** — HLD §5.2
+- [x] **T1.2 Database layer** — HLD §5.2
   SQLAlchemy 2.0 models for `resumes`, Alembic migration, a repository class (`create`, `get`, `list`, `update_data(id, expected_version, data)`, `soft_delete`).
   🎯 ORM vs SQL, migrations, JSONB, the repository pattern, **optimistic locking** (`UPDATE … WHERE version = ?`).
   ✅ Integration tests against real Postgres, including the stale-version case returning "0 rows updated".

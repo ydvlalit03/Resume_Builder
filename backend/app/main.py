@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from app.api import health
 from app.config import Settings, get_settings
-from app.db import create_engine
+from app.db import create_engine, create_session_factory
 from app.logging_config import configure_logging
 from app.middleware import request_context_middleware
 
@@ -22,6 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Startup: one engine (connection pool) for the whole process.
         app.state.engine = create_engine(settings.database_url)
+        app.state.session_factory = create_session_factory(app.state.engine)
         yield
         # Shutdown: close pooled connections cleanly.
         await app.state.engine.dispose()

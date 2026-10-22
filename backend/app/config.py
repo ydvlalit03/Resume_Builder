@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     env: Literal["dev", "test", "prod"] = "dev"
-    database_url: str = "postgresql+psycopg://resume:resume@localhost:5432/resume"
+    database_url: str = "postgresql+psycopg://resume:resume@127.0.0.1:5432/resume"
     # "console" is readable in a terminal; "json" is for production log collectors.
     log_format: Literal["console", "json"] = "console"
     log_level: str = "INFO"
