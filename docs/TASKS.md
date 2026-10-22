@@ -54,7 +54,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 REST semantics (PUT vs PATCH, 201 + Location, 204, 409), status codes, request/response models, OpenAPI docs.
   ✅ API tests for every endpoint and every error. Swagger `/docs` shows clean schemas.
 
-- [ ] **T1.4 LaTeX escaping** — HLD §7.2
+- [x] **T1.4 LaTeX escaping** — HLD §7.2
   `latex_escape(s)` (single-pass regex) and `latex_url(s)`. Pure functions in `domain/`.
   🎯 Injection attacks (same idea as SQL injection and XSS), why chained `.replace()` is buggy, property-based testing with Hypothesis.
   ✅ Nasty-strings tests pass, and a Hypothesis test confirms no output contains an unescaped special character.
