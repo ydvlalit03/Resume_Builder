@@ -3,6 +3,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.adapters.compiler_client import (
@@ -11,6 +12,9 @@ from app.adapters.compiler_client import (
     TexCompileError,
 )
 from tests.fakes import FakeCompiler
+
+# Every test here goes through `client`, which needs Postgres.
+pytestmark = pytest.mark.integration
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 

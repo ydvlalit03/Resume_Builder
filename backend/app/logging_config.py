@@ -6,10 +6,25 @@ line logged during that request, without passing them around by hand.
 """
 
 import logging
+import sys
+from typing import TextIO
 
 import structlog
 
 from app.config import Settings
+
+
+def _never_raising(stream: TextIO) -> TextIO:
+    """A log line must never crash a request.
+
+    On a Windows console (cp1252), printing a Hindi name raised UnicodeEncodeError inside
+    the export request and turned it into a 500. Characters the stream cannot encode are
+    written as \\uXXXX escapes instead.
+    """
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(errors="backslashreplace")
+    return stream
 
 
 def configure_logging(settings: Settings) -> None:
@@ -30,5 +45,6 @@ def configure_logging(settings: Settings) -> None:
         wrapper_class=structlog.make_filtering_bound_logger(
             logging.getLevelNamesMapping()[settings.log_level.upper()]
         ),
+        logger_factory=structlog.PrintLoggerFactory(file=_never_raising(sys.stdout)),
         cache_logger_on_first_use=True,
     )

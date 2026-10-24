@@ -59,10 +59,11 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Injection attacks (same idea as SQL injection and XSS), why chained `.replace()` is buggy, property-based testing with Hypothesis.
   ✅ Nasty-strings tests pass, and a Hypothesis test confirms no output contains an unescaped special character.
 
-- [ ] **T1.5 Template engine + first ATS template** — HLD §7.2, §8
+- [x] **T1.5 Template engine + first ATS template** — HLD §7.2, §8
   Jinja2 env with `((( )))` delimiters and `finalize=latex_escape`. Template registry reading `meta.yaml`. Adapt Jake's Resume (check licence) into `jake_ats/template.tex.j2`. Endpoints: `GET /templates`, `GET /resumes/{id}/tex`.
   🎯 Templating engines, separation of data and presentation, safe-by-default design.
   ✅ `GET /resumes/{id}/tex` for `lalit.json` returns valid LaTeX, and compiling it by hand in Overleaf works.
+  Verified in the M1 audit: template 1.4.0 compiles with pdfLaTeX on TeX Live 2026 (Overleaf's engine), 1 page, Type 1 fonts with ToUnicode.
 
 - [x] **T1.6 Compiler service** — HLD §8
   `compiler/Dockerfile` with Tectonic, pre-warm the bundle at build time. Tiny HTTP server: `POST /compile {tex}` → PDF + `X-Page-Count`, 422 with log, 504 on timeout. Non-root, read-only FS, no network, memory/CPU/pids limits, `--untrusted` (Tectonic 0.15 flag), kill the process group on timeout.

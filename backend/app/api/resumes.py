@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Response, status
 from fastapi.exceptions import RequestValidationError
@@ -8,10 +9,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.adapters.db.repo import ResumeNotFoundError
 from app.api.deps import RenderServiceDep, ResumeRepoDep, TemplateRegistryDep
+from app.api.errors import ErrorResponse
 from app.domain.resume_schema import Basics, ResumeData
 from app.services.template_registry import TemplateRegistry
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
+
+# Documented error shapes, so generated frontend types (T2.1) know about them.
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "Resume not found or deleted"}
+}
+CONFLICT: dict[int | str, dict[str, Any]] = {
+    409: {"model": ErrorResponse, "description": "Stale version: reload, then retry"}
+}
 
 
 class ResumeSummary(BaseModel):
@@ -106,7 +116,7 @@ async def create_resume(
     return ResumeResponse.model_validate(created)
 
 
-@router.get("/{resume_id}", response_model=ResumeResponse)
+@router.get("/{resume_id}", response_model=ResumeResponse, responses=NOT_FOUND)
 async def get_resume(
     resume_id: uuid.UUID,
     repo: ResumeRepoDep,
@@ -121,7 +131,10 @@ async def get_resume(
 @router.get(
     "/{resume_id}/tex",
     response_class=PlainTextResponse,
-    responses={200: {"content": {"text/plain": {}}, "description": "Rendered LaTeX source"}},
+    responses={
+        200: {"content": {"text/plain": {}}, "description": "Rendered LaTeX source"},
+        **NOT_FOUND,
+    },
 )
 async def get_resume_tex(
     resume_id: uuid.UUID,
@@ -137,7 +150,7 @@ async def get_resume_tex(
     return PlainTextResponse(tex)
 
 
-@router.put("/{resume_id}/data", response_model=ResumeResponse)
+@router.put("/{resume_id}/data", response_model=ResumeResponse, responses={**NOT_FOUND, **CONFLICT})
 async def update_resume_data(
     resume_id: uuid.UUID,
     payload: ResumeDataUpdateRequest,
@@ -152,7 +165,7 @@ async def update_resume_data(
     return ResumeResponse.model_validate(updated)
 
 
-@router.patch("/{resume_id}", response_model=ResumeResponse)
+@router.patch("/{resume_id}", response_model=ResumeResponse, responses=NOT_FOUND)
 async def update_resume_metadata(
     resume_id: uuid.UUID,
     payload: ResumeMetadataUpdateRequest,
@@ -170,7 +183,7 @@ async def update_resume_metadata(
     return ResumeResponse.model_validate(updated)
 
 
-@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
 async def delete_resume(
     resume_id: uuid.UUID,
     repo: ResumeRepoDep,

@@ -29,6 +29,7 @@ def compiler_reachable(url: str) -> bool:
 
 
 pytestmark = [
+    pytest.mark.integration,
     pytest.mark.compiler,
     pytest.mark.skipif(
         not compiler_reachable(get_settings().compiler_url),
@@ -38,7 +39,7 @@ pytestmark = [
 
 
 @pytest.fixture
-def real_client(tmp_path: Path) -> Iterator[TestClient]:
+def real_client(tmp_path: Path, setup_tables: None) -> Iterator[TestClient]:
     # No dependency overrides: the real HTTP compiler client and an empty cache folder.
     app = create_app(Settings(env="test", pdf_cache_dir=tmp_path / "pdf-cache"))
     with TestClient(app) as c:

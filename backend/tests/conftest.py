@@ -31,8 +31,13 @@ def engine() -> AsyncEngine:
     return create_async_engine(settings.database_url, pool_pre_ping=True)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 async def setup_tables(engine: AsyncEngine) -> AsyncIterator[None]:
+    """Fresh tables for tests that touch Postgres (via `client` or `db_session`).
+
+    Not autouse: pure unit tests (schema, escaping, rendering, cache...) must run without
+    a database, e.g. `uv run pytest -m "not integration"`.
+    """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -61,14 +66,14 @@ def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache) -> FastAPI:
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
+def client(app: FastAPI, setup_tables: None) -> Iterator[TestClient]:
     # Using TestClient as a context manager runs the lifespan (startup/shutdown).
     with TestClient(app) as c:
         yield c
 
 
 @pytest.fixture
-async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+async def db_session(engine: AsyncEngine, setup_tables: None) -> AsyncIterator[AsyncSession]:
     session_maker = async_sessionmaker(engine, expire_on_commit=False)
     async with session_maker() as session:
         yield session

@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 from app.db import create_engine, get_engine
 from tests.fakes import FakeCompiler
 
+# Every test here goes through `client`, which needs Postgres.
+pytestmark = pytest.mark.integration
+
 UNREACHABLE_DB = "postgresql+psycopg://nobody:nopass@127.0.0.1:1/nodb"
 
 

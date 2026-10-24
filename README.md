@@ -2,7 +2,7 @@
 
 A resume builder for Indian tech freshers. You fill in your data once and get one-page, ATS-safe LaTeX resumes. AI writes your project bullets, and later versions will tailor the resume to each job.
 
-> **Status:** design done, build starting. Nothing runs yet. See [docs/TASKS.md](docs/TASKS.md) for progress.
+> **Status:** M1 (backend) done. The API stores resumes, renders them with an ATS-safe LaTeX template, compiles them in a sandboxed Tectonic container and exports `Name_Role_Resume.pdf`. No UI yet (M2). See [docs/TASKS.md](docs/TASKS.md) for progress.
 
 ## Why
 
@@ -68,8 +68,9 @@ docs/       HLD, task plan, decision records
 Prerequisites: Docker, and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
 
 ```bash
-# 1. Start Postgres
+# 1. Start Postgres and the sandboxed compiler (+ a localhost-only dev proxy to it)
 docker compose up -d --wait db
+docker compose --profile dev up -d --wait compiler-proxy   # first build ~3 min
 
 # 2. Backend
 cd backend
@@ -78,17 +79,20 @@ uv sync
 uv run uvicorn app.main:app --reload --no-access-log
 
 # 3. Check it
-curl localhost:8000/api/v1/health      # {"status":"ok","db":"ok"}
-open http://localhost:8000/docs        # Swagger UI
+curl localhost:8000/api/v1/health      # {"status":"ok","db":"ok","compiler":"ok"}
+open http://localhost:8000/docs        # Swagger UI: create a resume, then
+                                       # POST /resumes/{id}/compile, GET /resumes/{id}/export
 ```
 
 Tests and checks (from `backend/`):
 
 ```bash
-uv run pytest                          # all tests (needs the db container)
-uv run pytest -m "not integration"     # without Postgres
+uv run pytest                          # all tests (needs db; compiler tests skip if it is down)
+uv run pytest -m "not integration"     # unit tests only, no Docker needed
 uv run ruff check . && uv run ruff format . && uv run mypy app tests
 ```
+
+Compiler sandbox and attack tests (from the repo root): `docker compose --profile test run --rm compiler-test`.
 
 Install the git hooks once, from the repo root: `uv run --directory backend pre-commit install`.
 

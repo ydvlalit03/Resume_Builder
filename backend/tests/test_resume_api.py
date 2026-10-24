@@ -3,7 +3,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+
+# Every test here goes through `client`, which needs Postgres.
+pytestmark = pytest.mark.integration
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -227,3 +231,43 @@ def test_openapi_schema_contains_resumes(client: TestClient) -> None:
     assert "/api/v1/resumes" in schema["paths"]
     assert "/api/v1/resumes/{resume_id}" in schema["paths"]
     assert "/api/v1/resumes/{resume_id}/data" in schema["paths"]
+
+
+def test_patch_missing_resume_is_404(client: TestClient) -> None:
+    resp = client.patch(f"/api/v1/resumes/{uuid.uuid4()}", json={"title": "x"})
+
+    assert resp.status_code == 404
+    assert resp.json()["type"] == "not_found"
+
+
+def test_put_data_missing_resume_is_404(client: TestClient) -> None:
+    resp = client.put(
+        f"/api/v1/resumes/{uuid.uuid4()}/data",
+        json={"version": 1, "data": load_lalit_fixture()},
+    )
+
+    assert resp.status_code == 404
+    assert resp.json()["type"] == "not_found"
+
+
+def test_delete_twice_is_404(client: TestClient) -> None:
+    resume_id = client.post("/api/v1/resumes", json={"title": "x", "role_label": "y"}).json()["id"]
+
+    assert client.delete(f"/api/v1/resumes/{resume_id}").status_code == 204
+    second = client.delete(f"/api/v1/resumes/{resume_id}")
+
+    assert second.status_code == 404
+    assert second.json()["type"] == "not_found"
+
+
+def test_openapi_documents_error_responses(client: TestClient) -> None:
+    # The frontend generates its types from this spec (T2.1), so errors must be declared.
+    paths = client.get("/openapi.json").json()["paths"]
+
+    assert "404" in paths["/api/v1/resumes/{resume_id}"]["get"]["responses"]
+    assert "404" in paths["/api/v1/resumes/{resume_id}"]["patch"]["responses"]
+    assert "404" in paths["/api/v1/resumes/{resume_id}"]["delete"]["responses"]
+    put = paths["/api/v1/resumes/{resume_id}/data"]["put"]["responses"]
+    assert {"404", "409", "422"} <= set(put)
+    compile_ = paths["/api/v1/resumes/{resume_id}/compile"]["post"]["responses"]
+    assert {"404", "422", "503", "504"} <= set(compile_)
