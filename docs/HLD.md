@@ -32,7 +32,7 @@ The user fills structured resume data (JSON) once. The backend validates it, esc
 | Preview latency | < 3 s per compile | Warm compiler, pre-downloaded TeX bundle, content-hash cache, 2 s debounce |
 | Security | No code execution from user input | No raw LaTeX from users, escaping on every field, shell-escape off, isolated container with no network, timeout, memory limit |
 | Correctness of AI | 0 invented numbers or tech names | Prompt rules + structured output + post-check + `[X%]` placeholders |
-| ATS parsing | All sections and contact fields extracted | Single-column templates, `glyphtounicode`, test in 2–3 ATS checkers |
+| ATS parsing | All sections and contact fields extracted | Single-column templates, standard headings, ligatures off under XeTeX, test in 2–3 ATS checkers ([decision 001](decisions/001-tex-engine.md)) |
 | Scale | 1 user (Lalit), maybe a few friends | One VPS, Docker Compose |
 | Cost | Low | Small model, daily cap on AI calls, cache compiles |
 
@@ -366,7 +366,7 @@ After every compile with `page_count > 1`: the API computes the three longest **
 | Packages | **Pre-download the bundle at image build time** by compiling every template once during `docker build`. At runtime the container has **no network**. This fixes a conflict in the PRD: "fetches packages on demand" vs "sandboxed". |
 | API | `POST /compile` body `{ tex: string }` → `200 application/pdf` with `X-Page-Count`, or `422 { log }` on a TeX error, or `504` on timeout |
 | Isolation | Non-root user, read-only root FS, fresh temp dir per job, `network_mode: none` (API reaches it over an internal-only Docker network), memory limit (512 MB), CPU limit, pids limit |
-| TeX safety | Shell-escape off (Tectonic default), `-Z untrusted` (disables known-insecure features), 10 s hard timeout (kill the process group) |
+| TeX safety | Shell-escape off (Tectonic default), `--untrusted` (disables known-insecure features; note it does **not** block reading absolute paths, so the container must hold no secrets), `--only-cached` (no network), 10 s hard timeout (kill the process group) |
 | Concurrency | Semaphore (e.g. 2 concurrent compiles). Extra requests wait briefly or return 503. |
 | Warm | Long-running process, not one container per compile. A cold start would blow the 3 s budget. |
 
@@ -378,6 +378,8 @@ ATS-safe template preamble must include:
 \pdfgentounicode=1   % pdfTeX only. Tectonic uses XeTeX, so verify text extraction with pdftotext instead.
 ```
 **Note:** `\pdfgentounicode` is a pdfTeX primitive. Tectonic is XeTeX-based and handles Unicode extraction differently (it usually works out of the box with `fontspec`). Verify with `pdftotext` in week 1, before deciding. If extraction is bad, the fallback is pdfLaTeX from a slim TeX Live image.
+
+**Resolved (T1.7):** Tectonic stays. `pdftotext` recovers every field, *provided* common ligatures are turned off (`Ligatures={TeX,NoCommon}`), because XeTeX otherwise extracts "ffi" as one U+FB03 code point and breaks keyword matching. pdfLaTeX fails the whole compile on any non-Latin character. Templates keep `\pdfgentounicode` inside `\ifPDFTeX` so they still compile on Overleaf. Full evidence: [decision 001](decisions/001-tex-engine.md).
 
 ---
 
@@ -444,7 +446,7 @@ Client behaviour:
 ## 13. Issues found in the PRD (to resolve early)
 
 1. **Tectonic "fetches packages on demand" conflicts with a sandboxed, no-network compiler.** Fix: pre-warm the bundle at image build (§8).
-2. **`\pdfgentounicode=1` is pdfTeX-only, but Tectonic is XeTeX.** Verify ATS text extraction in week 1 (§8).
+2. **`\pdfgentounicode=1` is pdfTeX-only, but Tectonic is XeTeX.** Verify ATS text extraction in week 1 (§8). *Resolved in T1.7: keep Tectonic, ligatures off ([decision 001](decisions/001-tex-engine.md)).*
 3. **"No login" on a public VPS** exposes the AI quota and compiler. Fix: basic auth (§11).
 4. **"~110 chars = one line"** depends on the template. Make it per-template config (§7.3).
 5. **The XYZ format requires "measured by Y"**, but most fresher projects have no numbers, so most bullets will carry `[X%]`. Consider letting the prompt use a qualitative result ("reducing manual review") when no number exists, and keep `[X%]` only where a number clearly belongs.

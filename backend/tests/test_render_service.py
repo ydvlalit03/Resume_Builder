@@ -76,7 +76,7 @@ def test_lalit_renders_complete_document(renderer: RenderService) -> None:
     tex = render(renderer, load("lalit"))
 
     assert tex.lstrip().startswith("%")
-    assert r"\documentclass[letterpaper,11pt]{article}" in tex
+    assert r"\documentclass[a4paper,11pt]{article}" in tex
     assert tex.rstrip().endswith(r"\end{document}")
     assert "Lalit Yadav" in tex
     assert r"\href{https://github.com/ydvlalit03}{\underline{github.com/ydvlalit03}}" in tex
@@ -89,6 +89,25 @@ def test_lalit_renders_complete_document(renderer: RenderService) -> None:
     # No Jinja syntax leaks into the output.
     for token in ("(((", ")))", "((*", "*))", "((#", "#))"):
         assert token not in tex
+
+
+def test_xetex_ligatures_are_off_for_ats(renderer: RenderService) -> None:
+    # Under XeTeX, "fi"/"ffi" ligatures extract as U+FB01/U+FB03, so ATS keyword search
+    # misses words like "efficient" (docs/decisions/001-tex-engine.md).
+    tex = render(renderer, load("lalit"))
+    assert "Ligatures={TeX,NoCommon}" in tex
+
+
+def test_ats_standard_headings_and_contact_layout(renderer: RenderService) -> None:
+    tex = render(renderer, load("lalit"))
+    # "Experience" is the heading ATS parsers look for (Enhancv flagged "Internships").
+    assert r"\section{Experience}" in tex
+    assert r"\section{Internships}" not in tex
+    # Links start on their own line instead of wrapping mid-list.
+    header = tex[tex.index(r"\begin{center}") : tex.index(r"\end{center}")]
+    contact, links = header.split("\n    \\\\\n")
+    assert "lalit@example.com" in contact
+    assert "github.com/ydvlalit03" in links
 
 
 def test_sections_follow_layout_order(renderer: RenderService) -> None:
