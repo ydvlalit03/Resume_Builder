@@ -37,10 +37,27 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
       - name: Lint
-        run: uv run ruff check .
+        run: uv run ruff check . ../compiler
       - name: Format check
-        run: uv run ruff format --check .
+        run: uv run ruff format --check . ../compiler
       - name: Type check
-        run: uv run mypy app tests
+        run: |
+          uv run mypy app tests
+          uv run mypy --platform linux ../compiler/server.py ../compiler/tests/test_compiler.py
       - name: Tests (incl. integration)
         run: uv run pytest -v
+
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build sandboxed compiler image (pre-warms the TeX bundle)
+        run: docker compose build compiler
+      - name: Compile + attack tests against the live sandbox
+        run: docker compose --profile test run --rm compiler-test
+      - name: Compiler logs
+        if: always()
+        run: docker compose logs compiler
+      - name: Tear down
+        if: always()
+        run: docker compose --profile test down

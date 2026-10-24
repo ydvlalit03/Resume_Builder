@@ -64,7 +64,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Templating engines, separation of data and presentation, safe-by-default design.
   ✅ `GET /resumes/{id}/tex` for `lalit.json` returns valid LaTeX, and compiling it by hand in Overleaf works.
 
-- [ ] **T1.6 Compiler service** — HLD §8
+- [x] **T1.6 Compiler service** — HLD §8
   `compiler/Dockerfile` with Tectonic, pre-warm the bundle at build time. Tiny HTTP server: `POST /compile {tex}` → PDF + `X-Page-Count`, 422 with log, 504 on timeout. Non-root, read-only FS, no network, memory/CPU/pids limits, `-Z untrusted`, kill the process group on timeout.
   🎯 Sandboxing, defence in depth, subprocess handling, timeouts, Docker security flags.
   ✅ Compiles `lalit.json`'s tex. Attack tests fail safely: `\write18{...}`, `\input{/etc/passwd}`, an infinite loop (`\def\x{\x}\x`) is killed at 10 s, and a huge loop does not OOM the host.

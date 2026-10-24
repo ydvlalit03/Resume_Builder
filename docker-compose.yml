@@ -16,6 +16,48 @@ services:
       timeout: 3s
       retries: 10
 
+  # Sandboxed LaTeX compiler (HLD §8). Every flag below is one layer of defence in depth.
+  compiler:
+    build: ./compiler
+    image: resume-compiler:dev
+    user: "10001"                     # non-root (also set in the Dockerfile)
+    read_only: true                   # root FS is read-only, including the TeX cache
+    tmpfs:
+      - /tmp:size=64m,mode=1777       # the only writable place; size-limited, in RAM
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m               # no swap, so the memory limit is real
+    cpus: 1.0
+    pids_limit: 64                    # no fork bombs
+    init: true                        # tini as PID 1 reaps killed TeX processes
+    environment:
+      COMPILE_TIMEOUT_S: "10"
+      MAX_CONCURRENT_COMPILES: "2"
+    networks: [compiler_net]          # internal-only: no route to the internet
+    # No `ports:` on purpose. Only services on compiler_net (the API, from T1.8) reach it.
+
+  # Runs compiler/tests against the live sandbox:
+  #   docker compose --profile test run --rm compiler-test
+  compiler-test:
+    profiles: [test]
+    image: resume-compiler:dev
+    read_only: true
+    command: ["python", "-m", "unittest", "discover", "-s", "/tests", "-v"]
+    environment:
+      COMPILER_URL: http://compiler:8080
+      COMPILE_TIMEOUT_S: "10"
+    volumes:
+      - ./compiler/tests:/tests:ro
+    networks: [compiler_net]
+    depends_on:
+      compiler:
+        condition: service_healthy
+
+networks:
+  compiler_net:
+    internal: true
+
 volumes:
   # Named volume: data survives `docker compose down` (but not `down -v`).
   pgdata:
