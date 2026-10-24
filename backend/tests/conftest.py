@@ -1,20 +1,79 @@
-from collections.abc import Iterator
+import asyncio
+import sys
+from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
-from app.config import Settings
+from app.adapters.db.models import Base
+from app.adapters.pdf_cache import PdfCache
+from app.api.deps import get_compiler, get_pdf_cache
+from app.config import Settings, get_settings
 from app.main import create_app
+from tests.fakes import FakeCompiler
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+@pytest.fixture(scope="session")
+def engine() -> AsyncEngine:
+    settings = get_settings()
+    return create_async_engine(settings.database_url, pool_pre_ping=True)
 
 
 @pytest.fixture
-def app() -> FastAPI:
-    return create_app(Settings(env="test"))
+async def setup_tables(engine: AsyncEngine) -> AsyncIterator[None]:
+    """Fresh tables for tests that touch Postgres (via `client` or `db_session`).
+
+    Not autouse: pure unit tests (schema, escaping, rendering, cache...) must run without
+    a database, e.g. `uv run pytest -m "not integration"`.
+    """
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield
+    async with engine.begin() as conn:
+        await conn.execute(text("TRUNCATE TABLE resumes CASCADE"))
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
+def fake_compiler() -> FakeCompiler:
+    return FakeCompiler()
+
+
+@pytest.fixture
+def pdf_cache(tmp_path: Path) -> PdfCache:
+    return PdfCache(tmp_path / "pdf-cache")
+
+
+@pytest.fixture
+def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache) -> FastAPI:
+    app = create_app(Settings(env="test"))
+    # API tests use an in-memory compiler and a per-test cache folder. The real sandboxed
+    # compiler is exercised by tests/test_compile_integration.py and compiler/tests.
+    app.dependency_overrides[get_compiler] = lambda: fake_compiler
+    app.dependency_overrides[get_pdf_cache] = lambda: pdf_cache
+    return app
+
+
+@pytest.fixture
+def client(app: FastAPI, setup_tables: None) -> Iterator[TestClient]:
     # Using TestClient as a context manager runs the lifespan (startup/shutdown).
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+async def db_session(engine: AsyncEngine, setup_tables: None) -> AsyncIterator[AsyncSession]:
+    session_maker = async_sessionmaker(engine, expire_on_commit=False)
+    async with session_maker() as session:
+        yield session

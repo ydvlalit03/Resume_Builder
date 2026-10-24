@@ -1,0 +1,156 @@
+{
+  "basics": {
+    "name": "Lalit Yadav",
+    "email": "lalit@example.com",
+    "phone": "+91 9876543210",
+    "location": "Roorkee, India",
+    "links": [
+      {
+        "id": "link_gh",
+        "label": "GitHub",
+        "url": "https://github.com/ydvlalit03"
+      },
+      {
+        "id": "link_li",
+        "label": "LinkedIn",
+        "url": "https://linkedin.com/in/ydvlalit03"
+      }
+    ]
+  },
+  "education": [
+    {
+      "id": "edu_1",
+      "institution": "IIT Roorkee",
+      "degree": "BS Physics",
+      "grade": {
+        "type": "cgpa",
+        "value": 8.1,
+        "scale": 10.0
+      },
+      "startYear": 2023,
+      "endYear": 2027,
+      "expected": true
+    }
+  ],
+  "schooling": [
+    {
+      "id": "sch_1",
+      "level": "XII",
+      "board": "CBSE",
+      "score": "87%",
+      "year": 2021
+    }
+  ],
+  "internships": [
+    {
+      "id": "intern_1",
+      "company": "Acme AI Labs",
+      "role": "Machine Learning Intern",
+      "start": "2025-05",
+      "end": "2025-07",
+      "location": "Bengaluru, India",
+      "bullets": [
+        {
+          "id": "b_int_1",
+          "text": "Built an automated document retrieval pipeline indexing 50k+ papers with sub-second search latency.",
+          "hidden": false,
+          "source": "manual"
+        },
+        {
+          "id": "b_int_2",
+          "text": "Tuned quantized sentence-transformer models improving recall@5 by [X%].",
+          "hidden": false,
+          "source": "ai"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj_1",
+      "title": "Pathway RAG Chatbot",
+      "context": "hackathon",
+      "contextDetail": "STC, IIT Roorkee",
+      "stack": ["LangChain", "Pathway", "FastAPI", "Docker"],
+      "repo": "https://github.com/ydvlalit03/pathway-rag",
+      "liveUrl": "https://pathway-rag.example.com",
+      "start": "2025-01",
+      "end": "2025-03",
+      "bullets": [
+        {
+          "id": "b_prj_1",
+          "text": "Developed a real-time streaming RAG service indexing live sports event updates using Pathway.",
+          "hidden": false,
+          "source": "manual"
+        },
+        {
+          "id": "b_prj_2",
+          "text": "Architected async REST endpoints in FastAPI handling 200+ concurrent websocket connections.",
+          "hidden": false,
+          "source": "ai"
+        }
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": "pos_1",
+      "role": "Technical Coordinator",
+      "org": "Software Development Club, IIT Roorkee",
+      "start": "2024-08",
+      "end": "Present",
+      "bullets": [
+        {
+          "id": "b_pos_1",
+          "text": "Mentored 40+ freshers on Git workflows, Python backend development, and containerization.",
+          "hidden": false,
+          "source": "manual"
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk_lang",
+      "category": "Languages",
+      "items": ["Python", "C++", "SQL", "Bash"]
+    },
+    {
+      "id": "sk_frameworks",
+      "category": "Frameworks & Libraries",
+      "items": ["FastAPI", "PyTorch", "LangChain", "SQLAlchemy", "Pydantic"]
+    },
+    {
+      "id": "sk_tools",
+      "category": "Tools & Infrastructure",
+      "items": ["Docker", "PostgreSQL", "Git", "Linux", "Tectonic"]
+    }
+  ],
+  "achievements": [
+    {
+      "id": "ach_1",
+      "text": "Winner (1st place out of 80 teams) in Inter-College Hackathon 2025 at IIT Roorkee."
+    },
+    {
+      "id": "ach_2",
+      "text": "Secured All India Rank in Top 1% in JEE Advanced among 150,000+ candidates."
+    }
+  ],
+  "interests": [
+    "Machine Learning",
+    "Distributed Systems",
+    "Systems Programming"
+  ],
+  "layout": {
+    "order": [
+      "education",
+      "internships",
+      "projects",
+      "skills",
+      "positions",
+      "achievements",
+      "interests"
+    ],
+    "hidden": []
+  }
+}

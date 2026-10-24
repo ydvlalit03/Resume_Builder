@@ -1,0 +1,184 @@
+import uuid
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.adapters.db.models import MetricEvent, Resume
+
+
+class ResumeNotFoundError(Exception):
+    """Raised when a resume is not found or has been soft-deleted."""
+
+
+class StaleVersionError(Exception):
+    """Raised when an update fails because the version does not match (optimistic lock failure)."""
+
+    def __init__(
+        self,
+        resume_id: uuid.UUID,
+        expected_version: int,
+        current_version: int | None = None,
+    ) -> None:
+        self.resume_id = resume_id
+        self.expected_version = expected_version
+        self.current_version = current_version
+        curr = str(current_version) if current_version is not None else "unknown"
+        super().__init__(
+            f"Resume {resume_id} version conflict: "
+            f"expected version {expected_version}, but current version is {curr}"
+        )
+
+
+class ResumeRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self,
+        title: str,
+        role_label: str,
+        data: dict[str, Any],
+        template_id: str = "jake_ats",
+        duplicated_from: uuid.UUID | None = None,
+        schema_version: int = 1,
+    ) -> Resume:
+        resume = Resume(
+            title=title,
+            role_label=role_label,
+            data=data,
+            template_id=template_id,
+            duplicated_from=duplicated_from,
+            schema_version=schema_version,
+            version=1,
+        )
+        self.session.add(resume)
+        await self.session.flush()
+        return resume
+
+    async def get(self, resume_id: uuid.UUID, include_deleted: bool = False) -> Resume | None:
+        stmt = select(Resume).where(Resume.id == resume_id)
+        if not include_deleted:
+            stmt = stmt.where(Resume.deleted_at.is_(None))
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list(self, include_deleted: bool = False) -> list[Resume]:
+        stmt = select(Resume).order_by(Resume.updated_at.desc())
+        if not include_deleted:
+            stmt = stmt.where(Resume.deleted_at.is_(None))
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def update_data(
+        self,
+        resume_id: uuid.UUID,
+        expected_version: int,
+        data: dict[str, Any],
+    ) -> Resume:
+        """Atomic update with optimistic locking.
+
+        If the expected_version matches, increments version by 1 and returns the updated resume.
+        If 0 rows were updated, raises StaleVersionError or ResumeNotFoundError.
+        """
+        stmt = (
+            update(Resume)
+            .where(
+                Resume.id == resume_id,
+                Resume.version == expected_version,
+                Resume.deleted_at.is_(None),
+            )
+            .values(
+                data=data,
+                version=Resume.version + 1,
+                updated_at=func.now(),
+            )
+            .returning(Resume)
+        )
+        result = await self.session.execute(stmt)
+        updated_resume = result.scalar_one_or_none()
+
+        if updated_resume is not None:
+            return updated_resume
+
+        # 0 rows affected - determine whether resume is missing or version was stale
+        existing = await self.get(resume_id, include_deleted=True)
+        if existing is None or existing.deleted_at is not None:
+            raise ResumeNotFoundError(f"Resume {resume_id} not found")
+
+        raise StaleVersionError(
+            resume_id=resume_id,
+            expected_version=expected_version,
+            current_version=existing.version,
+        )
+
+    async def update_metadata(
+        self,
+        resume_id: uuid.UUID,
+        title: str | None = None,
+        role_label: str | None = None,
+        template_id: str | None = None,
+    ) -> Resume:
+        values: dict[str, Any] = {}
+        if title is not None:
+            values["title"] = title
+        if role_label is not None:
+            values["role_label"] = role_label
+        if template_id is not None:
+            values["template_id"] = template_id
+
+        if not values:
+            resume = await self.get(resume_id)
+            if resume is None:
+                raise ResumeNotFoundError(f"Resume {resume_id} not found")
+            return resume
+
+        values["updated_at"] = func.now()
+        stmt = (
+            update(Resume)
+            .where(Resume.id == resume_id, Resume.deleted_at.is_(None))
+            .values(**values)
+            .returning(Resume)
+        )
+        result = await self.session.execute(stmt)
+        updated_resume = result.scalar_one_or_none()
+        if updated_resume is None:
+            raise ResumeNotFoundError(f"Resume {resume_id} not found")
+        return updated_resume
+
+    async def soft_delete(self, resume_id: uuid.UUID) -> bool:
+        stmt = (
+            update(Resume)
+            .where(Resume.id == resume_id, Resume.deleted_at.is_(None))
+            .values(deleted_at=func.now())
+            .returning(Resume.id)
+        )
+        result = await self.session.execute(stmt)
+        deleted = result.scalar_one_or_none() is not None
+        if not deleted:
+            raise ResumeNotFoundError(f"Resume {resume_id} not found")
+        return True
+
+
+class MetricRepository:
+    """Append-only product metric events (HLD §5.2). Rows are never updated."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def record(
+        self, name: str, resume_id: uuid.UUID | None = None, props: dict[str, Any] | None = None
+    ) -> MetricEvent:
+        event = MetricEvent(name=name, resume_id=resume_id, props=props or {})
+        self.session.add(event)
+        await self.session.flush()
+        return event
+
+    async def list_for_resume(
+        self, resume_id: uuid.UUID, name: str | None = None
+    ) -> list[MetricEvent]:
+        stmt = select(MetricEvent).where(MetricEvent.resume_id == resume_id)
+        if name is not None:
+            stmt = stmt.where(MetricEvent.name == name)
+        result = await self.session.execute(stmt.order_by(MetricEvent.created_at))
+        return list(result.scalars().all())

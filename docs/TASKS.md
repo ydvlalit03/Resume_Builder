@@ -39,52 +39,54 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M1 — Backend foundations: data → LaTeX → PDF (weeks 1–2)
 
-- [ ] **T1.1 Resume schema (Pydantic)** — HLD §5.1
+- [x] **T1.1 Resume schema (Pydantic)** — HLD §5.1
   All sections, stable ids, `grade` tagged union, `layout`. Export the JSON Schema. Create fixtures: `lalit.json` (your real data) and `nasty.json` (special characters everywhere).
   🎯 Data modelling, validation, discriminated unions, why ids beat array indexes.
   ✅ Unit tests: valid fixture parses, and bad inputs (CGPA 11/10, missing name, bad URL) give clear errors.
 
-- [ ] **T1.2 Database layer** — HLD §5.2
+- [x] **T1.2 Database layer** — HLD §5.2
   SQLAlchemy 2.0 models for `resumes`, Alembic migration, a repository class (`create`, `get`, `list`, `update_data(id, expected_version, data)`, `soft_delete`).
   🎯 ORM vs SQL, migrations, JSONB, the repository pattern, **optimistic locking** (`UPDATE … WHERE version = ?`).
   ✅ Integration tests against real Postgres, including the stale-version case returning "0 rows updated".
 
-- [ ] **T1.3 Resume CRUD APIs** — HLD §6.1
+- [x] **T1.3 Resume CRUD APIs** — HLD §6.1
   `POST /resumes`, `GET /resumes`, `GET /resumes/{id}`, `PUT /resumes/{id}/data`, `PATCH /resumes/{id}`, `DELETE /resumes/{id}`. One error format for 404 / 409 / 422.
   🎯 REST semantics (PUT vs PATCH, 201 + Location, 204, 409), status codes, request/response models, OpenAPI docs.
   ✅ API tests for every endpoint and every error. Swagger `/docs` shows clean schemas.
 
-- [ ] **T1.4 LaTeX escaping** — HLD §7.2
+- [x] **T1.4 LaTeX escaping** — HLD §7.2
   `latex_escape(s)` (single-pass regex) and `latex_url(s)`. Pure functions in `domain/`.
   🎯 Injection attacks (same idea as SQL injection and XSS), why chained `.replace()` is buggy, property-based testing with Hypothesis.
   ✅ Nasty-strings tests pass, and a Hypothesis test confirms no output contains an unescaped special character.
 
-- [ ] **T1.5 Template engine + first ATS template** — HLD §7.2, §8
+- [x] **T1.5 Template engine + first ATS template** — HLD §7.2, §8
   Jinja2 env with `((( )))` delimiters and `finalize=latex_escape`. Template registry reading `meta.yaml`. Adapt Jake's Resume (check licence) into `jake_ats/template.tex.j2`. Endpoints: `GET /templates`, `GET /resumes/{id}/tex`.
   🎯 Templating engines, separation of data and presentation, safe-by-default design.
   ✅ `GET /resumes/{id}/tex` for `lalit.json` returns valid LaTeX, and compiling it by hand in Overleaf works.
+  Verified in the M1 audit: template 1.4.0 compiles with pdfLaTeX on TeX Live 2026 (Overleaf's engine), 1 page, Type 1 fonts with ToUnicode.
 
-- [ ] **T1.6 Compiler service** — HLD §8
-  `compiler/Dockerfile` with Tectonic, pre-warm the bundle at build time. Tiny HTTP server: `POST /compile {tex}` → PDF + `X-Page-Count`, 422 with log, 504 on timeout. Non-root, read-only FS, no network, memory/CPU/pids limits, `-Z untrusted`, kill the process group on timeout.
+- [x] **T1.6 Compiler service** — HLD §8
+  `compiler/Dockerfile` with Tectonic, pre-warm the bundle at build time. Tiny HTTP server: `POST /compile {tex}` → PDF + `X-Page-Count`, 422 with log, 504 on timeout. Non-root, read-only FS, no network, memory/CPU/pids limits, `--untrusted` (Tectonic 0.15 flag), kill the process group on timeout.
   🎯 Sandboxing, defence in depth, subprocess handling, timeouts, Docker security flags.
   ✅ Compiles `lalit.json`'s tex. Attack tests fail safely: `\write18{...}`, `\input{/etc/passwd}`, an infinite loop (`\def\x{\x}\x`) is killed at 10 s, and a huge loop does not OOM the host.
 
-- [ ] **T1.7 Verify ATS text extraction (spike, ½ day)** — HLD §8, §13.2
+- [x] **T1.7 Verify ATS text extraction (spike, ½ day)** — HLD §8, §13.2
   Run `pdftotext` on the Tectonic PDF. Check ligatures (fi, ff), bullets, and special characters come out right. Upload to 2–3 free ATS checkers.
   🎯 How PDFs store text, why ATS parsers fail, making a decision from evidence.
   ✅ A short note in `docs/decisions/001-tex-engine.md`: Tectonic or pdfLaTeX, and why.
 
-- [ ] **T1.8 Compile API + cache** — HLD §6.2, §7.1
+- [x] **T1.8 Compile API + cache** — HLD §6.2, §7.1
   `POST /resumes/{id}/compile` (render → hash → cache → compiler → page count via `pypdf`), `GET /pdfs/{pdf_id}` with immutable cache headers. Log `compile_ms` and `cached`.
   🎯 Content-addressed caching, HTTP caching headers, service-to-service calls (httpx, timeouts, retries), measuring latency.
   ✅ First compile < 3 s, second identical compile < 50 ms (cache hit). Logs show both.
 
-- [ ] **T1.9 Export endpoint** — HLD §6.2
+- [x] **T1.9 Export endpoint** — HLD §6.2
   `GET /resumes/{id}/export`, filename `Name_Role_Resume.pdf` (sanitise: spaces → `_`, strip unsafe characters). Write a `pdf_exported` metric event.
   🎯 `Content-Disposition`, filename sanitisation.
   ✅ Browser downloads `Lalit_ML_Engineer_Resume.pdf` and its text is selectable.
 
 **🚩 Gate M1: your own resume exports as one page from the API alone (no UI yet).**
+✅ Passed 2026-10-25: a real resume exported via `GET /resumes/{id}/export` as a 1-page A4 PDF with selectable text (checked with `pdftotext`), and a `pdf_exported` event was recorded.
 
 ---
 
@@ -215,7 +217,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 ---
 
 ## Open questions to settle as you go
-- [ ] Tectonic vs pdfLaTeX (answered by T1.7)
+- [x] Tectonic vs pdfLaTeX (answered by T1.7: Tectonic, see docs/decisions/001-tex-engine.md)
 - [ ] Which 2–3 ATS checkers to standardise on (T4.4)
 - [ ] Job sources with usable APIs for remote, freelance, and YC roles (before T5.4)
 - [ ] Open-source the repo? (Recommended: yes. It is a strong portfolio piece, and you'll already have clean docs and CI.)
