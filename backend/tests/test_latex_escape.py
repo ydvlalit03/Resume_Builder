@@ -18,6 +18,8 @@ VALID_ESCAPE_SEQUENCES = [
     r"\textless{}",
     r"\textgreater{}",
     r"\ldots{}",
+    r"\textquotedbl{}",
+    r"\textasciigrave{}",
 ]
 
 
@@ -34,6 +36,8 @@ def test_basic_special_chars() -> None:
     assert latex_escape("\\") == r"\textbackslash{}"
     assert latex_escape("<") == r"\textless{}"
     assert latex_escape(">") == r"\textgreater{}"
+    assert latex_escape('"') == r"\textquotedbl{}"
+    assert latex_escape("`") == r"\textasciigrave{}"
 
 
 def test_typography_normalisation() -> None:
@@ -68,7 +72,8 @@ def test_nasty_injection_attacks() -> None:
     attack3 = '<script>alert("XSS")</script>'
     escaped3 = latex_escape(attack3)
     assert (
-        escaped3 == r'\textless{}script\textgreater{}alert("XSS")\textless{}/script\textgreater{}'
+        escaped3 == r"\textless{}script\textgreater{}alert(\textquotedbl{}XSS\textquotedbl{})"
+        r"\textless{}/script\textgreater{}"
     )
 
     # All reserved chars together

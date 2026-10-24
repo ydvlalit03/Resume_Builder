@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.adapters.db.repo import ResumeNotFoundError, StaleVersionError
+from app.services.template_registry import TemplateNotFoundError
 
 
 class ErrorDetail(BaseModel):
@@ -30,6 +31,22 @@ def register_error_handlers(app: FastAPI) -> None:
         error = ErrorResponse(
             type="not_found",
             title="Resume Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(),
+        )
+
+    @app.exception_handler(TemplateNotFoundError)
+    async def template_not_found_handler(
+        request: Request, exc: TemplateNotFoundError
+    ) -> JSONResponse:
+        # Reached when a stored resume points at a template that was removed from the repo.
+        error = ErrorResponse(
+            type="template_not_found",
+            title="Template Not Found",
             status=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         )

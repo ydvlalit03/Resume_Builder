@@ -2,11 +2,14 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Response, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.adapters.db.repo import ResumeNotFoundError
-from app.api.deps import ResumeRepoDep
+from app.api.deps import RenderServiceDep, ResumeRepoDep, TemplateRegistryDep
 from app.domain.resume_schema import Basics, ResumeData
+from app.services.template_registry import TemplateRegistry
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -38,6 +41,20 @@ def get_default_resume_data() -> ResumeData:
             links=[],
         )
     )
+
+
+def ensure_template_exists(registry: TemplateRegistry, template_id: str | None) -> None:
+    """Reject unknown template ids with the same 422 shape as schema errors."""
+    if template_id is not None and not registry.exists(template_id):
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ("body", "template_id"),
+                    "msg": f"Unknown template '{template_id}'",
+                    "type": "unknown_template",
+                }
+            ]
+        )
 
 
 class ResumeCreateRequest(BaseModel):
@@ -72,8 +89,10 @@ async def create_resume(
     payload: ResumeCreateRequest,
     response: Response,
     repo: ResumeRepoDep,
+    registry: TemplateRegistryDep,
 ) -> ResumeResponse:
     """Create a new resume with structured data and set Location header."""
+    ensure_template_exists(registry, payload.template_id)
     resume_data = payload.data or get_default_resume_data()
     data_dict = resume_data.model_dump(mode="json")
 
@@ -99,6 +118,25 @@ async def get_resume(
     return ResumeResponse.model_validate(resume)
 
 
+@router.get(
+    "/{resume_id}/tex",
+    response_class=PlainTextResponse,
+    responses={200: {"content": {"text/plain": {}}, "description": "Rendered LaTeX source"}},
+)
+async def get_resume_tex(
+    resume_id: uuid.UUID,
+    repo: ResumeRepoDep,
+    renderer: RenderServiceDep,
+) -> PlainTextResponse:
+    """Rendered .tex for the resume's current template (debugging and learning, HLD §6.2)."""
+    resume = await repo.get(resume_id)
+    if resume is None:
+        raise ResumeNotFoundError(f"Resume {resume_id} not found")
+    data = ResumeData.model_validate(resume.data)
+    tex = renderer.render_tex(resume.template_id, data)
+    return PlainTextResponse(tex)
+
+
 @router.put("/{resume_id}/data", response_model=ResumeResponse)
 async def update_resume_data(
     resume_id: uuid.UUID,
@@ -119,8 +157,10 @@ async def update_resume_metadata(
     resume_id: uuid.UUID,
     payload: ResumeMetadataUpdateRequest,
     repo: ResumeRepoDep,
+    registry: TemplateRegistryDep,
 ) -> ResumeResponse:
     """Update resume metadata (title, role_label, template_id)."""
+    ensure_template_exists(registry, payload.template_id)
     updated = await repo.update_metadata(
         resume_id=resume_id,
         title=payload.title,

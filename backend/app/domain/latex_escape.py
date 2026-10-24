@@ -14,6 +14,10 @@ LATEX_ESCAPE_MAP: dict[str, str] = {
     "^": r"\textasciicircum{}",
     "<": r"\textless{}",
     ">": r"\textgreater{}",
+    # TeX turns a straight " into a closing curly quote and ` into an opening one, which
+    # changes the text (found by compiling nasty.json in T1.5). Print them literally.
+    '"': r"\textquotedbl{}",
+    "`": r"\textasciigrave{}",
     # Typography normalisation (Unicode curly quotes, dashes, ellipsis)
     "\u201c": "''",  # left double quote
     "\u201d": "''",  # right double quote

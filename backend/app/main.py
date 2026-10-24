@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health, resumes
+from app.api import health, resumes, templates
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
@@ -34,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(resumes.router, prefix=API_PREFIX)
+    app.include_router(templates.router, prefix=API_PREFIX)
     return app
 
 

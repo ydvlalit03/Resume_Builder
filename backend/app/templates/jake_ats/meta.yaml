@@ -1,0 +1,9 @@
+id: jake_ats
+name: Jake's Resume (ATS)
+ats: safe
+# Bump on every change to template.tex.j2: it is part of the PDF cache key (HLD §6.2, §13.7).
+version: "1.0.0"
+# ~110 chars fits one line at 11pt with these margins (HLD §7.3). Re-measure if layout changes.
+max_bullet_chars: 110
+thumbnail: null
+description: Single-column, text-selectable layout adapted from Jake Gutierrez's resume (MIT).
