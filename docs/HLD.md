@@ -263,6 +263,12 @@ Conventions:
 
 `pdf_id` = `sha256(rendered_tex + template_version + compiler_version)`. Same input means the same id, so the cache is automatically correct and the browser can cache `/pdfs/{id}` forever.
 
+As built (T1.8):
+- `compiler_version` comes from the compiler's `GET /health` (`"tectonic 0.15.0"`) and is cached per API process. Fields are hashed with a NUL separator.
+- Cache: `<PDF_CACHE_DIR>/<id[:2]>/<id>.pdf` plus `<id>.json` (`{"page_count": n}`), written atomically (temp file + rename). The page count is read from the PDF with `pypdf`. `GET /pdfs/{id}` sends `Cache-Control: public, max-age=31536000, immutable` and `ETag`, answers `If-None-Match` with 304, and returns 404 for any id that is not 64 lowercase hex characters (this also blocks path traversal).
+- Compile errors use the shared error shape: `422 compile_failed` (with `log`), `504 compile_timeout`, and `503 compiler_unavailable` (with `Retry-After`). The client retries only connection errors and 503 "busy", never 422 or 504.
+- Measured on `lalit.json`: first compile ~1.5 s, identical recompile ~4–19 ms (`cached: true`).
+
 ### 6.3 AI
 | Method | Path | Body → Response |
 |--------|------|-----------------|

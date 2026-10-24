@@ -11,6 +11,7 @@ Runs Tectonic on untrusted input, so every layer assumes the TeX may be hostile:
 Stdlib only, so the image carries no third-party Python code.
 
 Responses:
+  GET /health -> {"status": "ok", "version": "tectonic 0.15.0"}
   200 application/pdf, X-Page-Count, X-Compile-Ms
   400 bad request body, 404 unknown path, 413 body too large
   422 {"error": "tex_error", "log": "..."}  TeX failed
@@ -48,6 +49,24 @@ _PAGES_RE = re.compile(r"Output written on \S+ \((\d+) pages?")
 
 logger = logging.getLogger("compiler")
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+
+
+def engine_version() -> str:
+    """e.g. "tectonic 0.15.0". The API puts this in the PDF cache key (HLD §6.2, §13.7),
+    so upgrading Tectonic can never serve PDFs built by the old engine."""
+    try:
+        out = subprocess.run(
+            [TECTONIC_BIN, "--version"], capture_output=True, text=True, timeout=10, check=True
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    # Tectonic 0.15 prints its banner twice with no newline ("Tectonic 0.15.0Tectonic 0.15.0"),
+    # so take the first version number instead of the first line.
+    match = re.search(r"\d+\.\d+\.\d+", out)
+    return f"tectonic {match.group(0)}" if match else "unknown"
+
+
+VERSION = engine_version()
 
 
 class TexError(Exception):
@@ -153,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._send_json(HTTPStatus.OK, {"status": "ok"})
+            self._send_json(HTTPStatus.OK, {"status": "ok", "version": VERSION})
         else:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 
@@ -225,7 +244,16 @@ def main() -> None:
 
     # Docker sends SIGTERM on stop; shut down cleanly instead of waiting to be killed.
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
-    logger.info(json.dumps({"event": "listening", "port": PORT, "max_concurrent": MAX_CONCURRENT}))
+    logger.info(
+        json.dumps(
+            {
+                "event": "listening",
+                "port": PORT,
+                "max_concurrent": MAX_CONCURRENT,
+                "version": VERSION,
+            }
+        )
+    )
     server.serve_forever()
     server.server_close()
 

@@ -1,10 +1,13 @@
-from typing import Annotated
+from typing import Annotated, cast
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.compiler_client import Compiler
 from app.adapters.db.repo import ResumeRepository
+from app.adapters.pdf_cache import PdfCache
 from app.db import get_session
+from app.services.compile_service import CompileService
 from app.services.render_service import RenderService, get_render_service
 from app.services.template_registry import TemplateRegistry, get_template_registry
 
@@ -17,6 +20,26 @@ async def get_resume_repo(
     return ResumeRepository(session)
 
 
+def get_compiler(request: Request) -> Compiler:
+    """The compiler client created at startup (see lifespan in main.py)."""
+    return cast(Compiler, request.app.state.compiler)
+
+
+def get_pdf_cache(request: Request) -> PdfCache:
+    return cast(PdfCache, request.app.state.pdf_cache)
+
+
 ResumeRepoDep = Annotated[ResumeRepository, Depends(get_resume_repo)]
 TemplateRegistryDep = Annotated[TemplateRegistry, Depends(get_template_registry)]
 RenderServiceDep = Annotated[RenderService, Depends(get_render_service)]
+CompilerDep = Annotated[Compiler, Depends(get_compiler)]
+PdfCacheDep = Annotated[PdfCache, Depends(get_pdf_cache)]
+
+
+def get_compile_service(
+    renderer: RenderServiceDep, cache: PdfCacheDep, compiler: CompilerDep
+) -> CompileService:
+    return CompileService(renderer, cache, compiler)
+
+
+CompileServiceDep = Annotated[CompileService, Depends(get_compile_service)]

@@ -37,6 +37,25 @@ services:
     networks: [compiler_net]          # internal-only: no route to the internet
     # No `ports:` on purpose. Only services on compiler_net (the API, from T1.8) reach it.
 
+  # Dev only: lets an API running on the host reach the compiler at 127.0.0.1:8080.
+  #   docker compose --profile dev up -d compiler-proxy
+  # The compiler stays on the internal network; only this forwarder joins both.
+  compiler-proxy:
+    profiles: [dev]
+    image: python:3.13-alpine
+    command: ["python", "/proxy/dev_proxy.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./compiler/dev_proxy.py:/proxy/dev_proxy.py:ro
+    ports:
+      - "127.0.0.1:8080:8080"     # localhost only
+    networks: [compiler_net, default]
+    depends_on:
+      compiler:
+        condition: service_healthy
+
   # Runs compiler/tests against the live sandbox:
   #   docker compose --profile test run --rm compiler-test
   compiler-test:

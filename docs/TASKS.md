@@ -74,7 +74,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 How PDFs store text, why ATS parsers fail, making a decision from evidence.
   ✅ A short note in `docs/decisions/001-tex-engine.md`: Tectonic or pdfLaTeX, and why.
 
-- [ ] **T1.8 Compile API + cache** — HLD §6.2, §7.1
+- [x] **T1.8 Compile API + cache** — HLD §6.2, §7.1
   `POST /resumes/{id}/compile` (render → hash → cache → compiler → page count via `pypdf`), `GET /pdfs/{pdf_id}` with immutable cache headers. Log `compile_ms` and `cached`.
   🎯 Content-addressed caching, HTTP caching headers, service-to-service calls (httpx, timeouts, retries), measuring latency.
   ✅ First compile < 3 s, second identical compile < 50 ms (cache hit). Logs show both.

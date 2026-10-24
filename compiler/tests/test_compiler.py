@@ -56,7 +56,10 @@ class CompileTests(unittest.TestCase):
     def assert_healthy(self) -> None:
         status, _, body = request("/health")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body), {"status": "ok"})
+        payload = json.loads(body)
+        self.assertEqual(payload["status"], "ok")
+        # The API uses this in the PDF cache key, so it must name the real engine version.
+        self.assertRegex(payload["version"], r"^tectonic \d+\.\d+\.\d+$")
 
     def test_health(self) -> None:
         self.assert_healthy()

@@ -7,6 +7,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.compiler_client import (
+    CompilerUnavailableError,
+    CompileTimeoutError,
+    TexCompileError,
+)
 from app.adapters.db.repo import ResumeNotFoundError, StaleVersionError
 from app.services.template_registry import TemplateNotFoundError
 
@@ -23,6 +28,8 @@ class ErrorResponse(BaseModel):
     status: int
     detail: str
     errors: list[ErrorDetail] = []
+    # Extension member (RFC 7807 allows them): the TeX log when a compile fails.
+    log: str | None = None
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -36,7 +43,7 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
-            content=error.model_dump(),
+            content=error.model_dump(exclude_none=True),
         )
 
     @app.exception_handler(TemplateNotFoundError)
@@ -52,7 +59,52 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
-            content=error.model_dump(),
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(TexCompileError)
+    async def tex_compile_error_handler(request: Request, exc: TexCompileError) -> JSONResponse:
+        # Users never write LaTeX, so this means a template bug or an input the template
+        # cannot typeset. The log goes back so the UI (T2.4) can show what failed.
+        error = ErrorResponse(
+            type="compile_failed",
+            title="PDF Compilation Failed",
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+            log=exc.log,
+        )
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(CompileTimeoutError)
+    async def compile_timeout_handler(request: Request, exc: CompileTimeoutError) -> JSONResponse:
+        error = ErrorResponse(
+            type="compile_timeout",
+            title="PDF Compilation Timed Out",
+            status=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(CompilerUnavailableError)
+    async def compiler_unavailable_handler(
+        request: Request, exc: CompilerUnavailableError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="compiler_unavailable",
+            title="Compiler Unavailable",
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The PDF compiler is unavailable or busy. Try again shortly.",
+        )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=error.model_dump(exclude_none=True),
+            headers={"Retry-After": "2"},
         )
 
     @app.exception_handler(StaleVersionError)
@@ -65,7 +117,7 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
-            content=error.model_dump(),
+            content=error.model_dump(exclude_none=True),
         )
 
     @app.exception_handler(RequestValidationError)
@@ -91,7 +143,7 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            content=error.model_dump(),
+            content=error.model_dump(exclude_none=True),
         )
 
     @app.exception_handler(StarletteHTTPException)
@@ -104,5 +156,5 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=exc.status_code,
-            content=error.model_dump(),
+            content=error.model_dump(exclude_none=True),
         )
