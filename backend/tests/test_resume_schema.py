@@ -41,6 +41,18 @@ def test_nasty_fixture_validates() -> None:
     assert len(resume.projects[0].bullets) == 2
 
 
+def test_summary_is_optional_and_length_limited() -> None:
+    data = json.loads((FIXTURES_DIR / "lalit.json").read_text(encoding="utf-8"))
+    assert ResumeData.model_validate(data).summary is None
+
+    data["summary"] = "  Engineer who ships.  "
+    assert ResumeData.model_validate(data).summary == "Engineer who ships."
+
+    data["summary"] = "x" * 401
+    with pytest.raises(ValidationError):
+        ResumeData.model_validate(data)
+
+
 def test_cgpa_cannot_exceed_scale() -> None:
     # 11 on a 10-point scale must fail
     with pytest.raises(ValidationError) as exc:

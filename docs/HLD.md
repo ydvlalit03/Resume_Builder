@@ -138,6 +138,8 @@ Defined once as Pydantic models in `domain/resume_schema.py`. The frontend's Typ
     "name": "Lalit", "email": "...", "phone": "...", "location": "...",
     "links": [{ "label": "GitHub", "url": "https://github.com/..." }]
   },
+  "summary": "IIT Roorkee B.Tech ... working across operations and AI: ...",  // optional, ≤ 400 chars; always first, hide via layout.hidden
+
   "education": [{
     "id": "edu_1", "institution": "IIT Roorkee", "degree": "BS Physics",
     "grade": { "type": "cgpa", "value": 8.1, "scale": 10 },   // or { "type": "percentage", "value": 87 }

@@ -81,6 +81,15 @@
     \end{tabular*}\vspace{-7pt}
 }
 
+% One-row heading for entries with nothing for the right-hand column (no dates):
+% "Role | Org" on a single line instead of a role row plus an org row.
+\newcommand{\resumeSingleHeading}[2]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} $|$ \textit{\small#2} & \\
+    \end{tabular*}\vspace{-7pt}
+}
+
 \renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
 
 \newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
@@ -94,10 +103,11 @@
 %----------HEADING----------
 \begin{center}
     \textbf{\Huge \scshape Nasty \$\#\&\%\_\{\}\textasciitilde{}\textasciicircum{}\textbackslash{} O'Connor-Smith} \\ \vspace{1pt}
-    \small +1 (555) 019-2834 ext \#42 $|$ \href{mailto:nasty.test+special_chars@example.com}{\underline{nasty.test+special\_chars@example.com}} $|$ Zurich \& Geneva, Switzerland \textless{}CH\textgreater{}
+    \small \mbox{Phone: +1 (555) 019-2834 ext \#42} $|$ \mbox{Email: \href{mailto:nasty.test+special_chars@example.com}{\underline{nasty.test+special\_chars@example.com}}} $|$ \mbox{Zurich \& Geneva, Switzerland \textless{}CH\textgreater{}}
     \\
-\href{https://github.com/nasty-user/repo-with_dashes?param=1&other=2\#heading}{\underline{github.com/nasty-user/repo-with\_dashes?param=1\&other=2\#heading}}
+\mbox{Code \& Hacks 100\% \#1: \href{https://github.com/nasty-user/repo-with_dashes?param=1&other=2\#heading}{\underline{github.com/nasty-user/repo-with\_dashes?param=1\&other=2\#heading}}}
 \end{center}
+
 
 %-----------EDUCATION-----------
 \section{Education}

@@ -80,4 +80,14 @@ What changed because of it, in template **1.2.0**:
 - Contact on line 1 and links on line 2, with an explicit break instead of an arbitrary wrap.
 - Paper size US letter → **A4**, the standard in India.
 
+Then, fitting the same real resume onto one A4 page, template **1.3.0**:
+- `max_bullet_chars` 110 → **100**. A4 is 17 pt narrower than letter, and bullets of 103–110 chars still wrapped. The real resume fits one page once every bullet is ≤ ~100 chars.
+- An entry with no dates (Positions of Responsibility) uses one row, `Role | Org`, instead of a role row with an empty date column plus an org row. That saved one line per position.
+- Result: 1 page, A4, 81 / 81 fields recovered by `pdftotext`, 0 ligature code points.
+
+Second Enhancv run (template 1.3.0, 2026-10-25): still 85. The earlier risks (heading, job title, keywords) were gone, and "Missing Keywords" was empty. New risks: no professional summary, and unlabelled or special-character contact details. Template **1.4.0**:
+- New optional `summary` field in the resume schema (≤ 400 chars). It renders as a "Summary" section right under the header, and `layout.hidden = ["summary"]` hides it.
+- Contact fields are labelled (`Phone:`, `Email:`, `GitHub:`, …). Each item sits in an `\mbox`, so a long links line wraps only between items, never between a label and its URL.
+- To fit the summary on one page, the content dropped one bullet per project (its key number moved into a kept bullet) and one position of responsibility. Result: 1 page, 75 / 75 fields recovered, 0 ligature code points.
+
 What did not change: keyword suggestions. The checker listed Python, SQL, Power BI and Leadership as both "missing" and "strong" keywords, so its keyword output is LLM noise and not a parsing signal. Keyword fit per job is Phase 2 (T5.1–T5.2). "Missing job title" is a content fix ("Founder's Office" → "Founder's Office Intern"), not a template fix.

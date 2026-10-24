@@ -157,6 +157,9 @@ class Layout(BaseSchemaModel):
 
 class ResumeData(BaseSchemaModel):
     basics: Basics
+    # Short professional summary shown under the header. ATS checkers flag its absence.
+    # Always first when present; hide it per version with layout.hidden = ["summary"].
+    summary: str | None = Field(default=None, max_length=400)
     education: list[Education] = Field(default_factory=list)
     schooling: list[Schooling] = Field(default_factory=list)
     internships: list[Internship] = Field(default_factory=list)

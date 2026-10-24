@@ -28,7 +28,7 @@ def test_repo_registry_has_jake_ats() -> None:
     registry = TemplateRegistry()
     meta = registry.get("jake_ats")
     assert meta.ats == "safe"
-    assert meta.max_bullet_chars == 110
+    assert meta.max_bullet_chars == 100
     assert meta.version
     assert registry.template_path("jake_ats") == "jake_ats/template.tex.j2"
 

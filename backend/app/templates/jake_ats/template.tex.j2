@@ -89,6 +89,15 @@
     \end{tabular*}\vspace{-7pt}
 }
 
+% One-row heading for entries with nothing for the right-hand column (no dates):
+% "Role | Org" on a single line instead of a role row plus an org row.
+\newcommand{\resumeSingleHeading}[2]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} $|$ \textit{\small#2} & \\
+    \end{tabular*}\vspace{-7pt}
+}
+
 \renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
 
 \newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
@@ -108,15 +117,27 @@
 \begin{center}
     \textbf{\Huge \scshape ((( basics.name )))} \\ \vspace{1pt}
     ((# Contact on line 1, links on line 2: an explicit break instead of an arbitrary
-        wrap mid-list, which ATS checkers flagged as an irregular line break. #))
-    \small ((( basics.phone ))) $|$ \href{mailto:((( basics.email|latex_url )))}{\underline{((( basics.email )))}} $|$ ((( basics.location )))
+        wrap mid-list, which ATS checkers flagged as an irregular line break.
+        Every field is labelled ("Email: ...", "GitHub: ...") so parsers can tell them apart.
+        Each item sits in an \mbox, so a long line wraps only between items, never between
+        a label and its value. #))
+    \small \mbox{Phone: ((( basics.phone )))} $|$ \mbox{Email: \href{mailto:((( basics.email|latex_url )))}{\underline{((( basics.email )))}}} $|$ \mbox{((( basics.location )))}
 ((* if basics.links *))
     \\
 ((* for link in basics.links *))
-    ((* if not loop.first *))$|$ ((* endif *))\href{((( link.url|latex_url )))}{\underline{((( link.url|display_url )))}}
+    ((* if not loop.first *))$|$ ((* endif *))\mbox{((( link.label ))): \href{((( link.url|latex_url )))}{\underline{((( link.url|display_url )))}}}
 ((* endfor *))
 ((* endif *))
 \end{center}
+
+((* if resume.summary and "summary" not in resume.layout.hidden *))
+%-----------SUMMARY-----------
+\section{Summary}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{((( resume.summary )))}}
+ \end{itemize}
+
+((* endif *))
 
 ((* for section in sections *))
 ((* if section == "education" *))
@@ -193,9 +214,13 @@
 \section{Positions of Responsibility}
   \resumeSubHeadingListStart
 ((* for pos in resume.positions *))
+((* if pos.start or pos.end *))
     \resumeSubheading
       {((( pos.role )))}{((( pos.start|date_range(pos.end) )))}
       {((( pos.org )))}{}
+((* else *))
+    \resumeSingleHeading{((( pos.role )))}{((( pos.org )))}
+((* endif *))
 ((* if pos.bullets *))
       \resumeItemListStart
 ((* for b in pos.bullets *))

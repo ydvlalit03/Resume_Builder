@@ -81,6 +81,15 @@
     \end{tabular*}\vspace{-7pt}
 }
 
+% One-row heading for entries with nothing for the right-hand column (no dates):
+% "Role | Org" on a single line instead of a role row plus an org row.
+\newcommand{\resumeSingleHeading}[2]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} $|$ \textit{\small#2} & \\
+    \end{tabular*}\vspace{-7pt}
+}
+
 \renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
 
 \newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
@@ -94,11 +103,12 @@
 %----------HEADING----------
 \begin{center}
     \textbf{\Huge \scshape Lalit Yadav} \\ \vspace{1pt}
-    \small +91 9876543210 $|$ \href{mailto:lalit@example.com}{\underline{lalit@example.com}} $|$ Roorkee, India
+    \small \mbox{Phone: +91 9876543210} $|$ \mbox{Email: \href{mailto:lalit@example.com}{\underline{lalit@example.com}}} $|$ \mbox{Roorkee, India}
     \\
-\href{https://github.com/ydvlalit03}{\underline{github.com/ydvlalit03}}
-$|$ \href{https://linkedin.com/in/ydvlalit03}{\underline{linkedin.com/in/ydvlalit03}}
+\mbox{GitHub: \href{https://github.com/ydvlalit03}{\underline{github.com/ydvlalit03}}}
+$|$ \mbox{LinkedIn: \href{https://linkedin.com/in/ydvlalit03}{\underline{linkedin.com/in/ydvlalit03}}}
 \end{center}
+
 
 %-----------EDUCATION-----------
 \section{Education}

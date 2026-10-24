@@ -28,7 +28,7 @@ def test_list_templates(client: TestClient) -> None:
     templates = resp.json()
     jake = next(t for t in templates if t["id"] == "jake_ats")
     assert jake["ats"] == "safe"
-    assert jake["max_bullet_chars"] == 110
+    assert jake["max_bullet_chars"] == 100
     assert set(jake) == {
         "id",
         "name",

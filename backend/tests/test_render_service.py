@@ -108,6 +108,43 @@ def test_ats_standard_headings_and_contact_layout(renderer: RenderService) -> No
     contact, links = header.split("\n    \\\\\n")
     assert "lalit@example.com" in contact
     assert "github.com/ydvlalit03" in links
+    # Labelled fields (an ATS checker flagged unlabelled contact details), each in an
+    # \mbox so a wrap never separates a label from its value.
+    assert r"\mbox{Phone: +91 9876543210}" in contact
+    assert r"\mbox{Email: \href{mailto:lalit@example.com}" in contact
+    assert r"\mbox{GitHub: \href{https://github.com/ydvlalit03}" in links
+
+
+def test_summary_rendered_first_and_escaped(renderer: RenderService) -> None:
+    raw = load("lalit")
+    raw["summary"] = "ML engineer: 100% focused on RAG & search"
+    raw["layout"]["order"] = ["projects", "education"]
+    tex = render(renderer, raw)
+
+    summary_at = tex.index(r"\section{Summary}")
+    assert summary_at < tex.index(r"\section{Projects}")
+    assert r"ML engineer: 100\% focused on RAG \& search" in tex
+
+
+def test_summary_absent_or_hidden_is_not_rendered(renderer: RenderService) -> None:
+    raw = load("lalit")
+    assert r"\section{Summary}" not in render(renderer, raw)
+
+    raw["summary"] = "Some summary"
+    raw["layout"]["hidden"] = ["summary"]
+    assert r"\section{Summary}" not in render(renderer, raw)
+
+
+def test_position_without_dates_uses_one_row(renderer: RenderService) -> None:
+    raw = load("lalit")
+    raw["positions"].append(
+        {"id": "pos_2", "role": "Captain", "org": "Volleyball Team", "bullets": []}
+    )
+    tex = render(renderer, raw)
+
+    # Dated position keeps the two-row heading; undated one is "Role | Org" on one row.
+    assert r"{Technical Coordinator}{Aug 2024 -- Present}" in tex
+    assert r"\resumeSingleHeading{Captain}{Volleyball Team}" in tex
 
 
 def test_sections_follow_layout_order(renderer: RenderService) -> None:
