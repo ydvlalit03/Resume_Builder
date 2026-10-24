@@ -268,6 +268,7 @@ As built (T1.8):
 - Cache: `<PDF_CACHE_DIR>/<id[:2]>/<id>.pdf` plus `<id>.json` (`{"page_count": n}`), written atomically (temp file + rename). The page count is read from the PDF with `pypdf`. `GET /pdfs/{id}` sends `Cache-Control: public, max-age=31536000, immutable` and `ETag`, answers `If-None-Match` with 304, and returns 404 for any id that is not 64 lowercase hex characters (this also blocks path traversal).
 - Compile errors use the shared error shape: `422 compile_failed` (with `log`), `504 compile_timeout`, and `503 compiler_unavailable` (with `Retry-After`). The client retries only connection errors and 503 "busy", never 422 or 504.
 - Measured on `lalit.json`: first compile ~1.5 s, identical recompile ~4–19 ms (`cached: true`).
+- Export (T1.9): it compiles through the same cache, so exporting what was previewed costs no compile. The filename comes from `domain/filename.py`. Whitespace, dots and slashes become `_`, and only letters, combining marks and digits in any script plus `_ -` survive, so Devanagari names keep their vowel signs and no quote or newline can reach the header. The header carries an ASCII `filename=` fallback, plus `filename*=UTF-8''…` when the name is not ASCII (RFC 6266). The response is `Cache-Control: no-store`, because the same URL serves new bytes after every save. A `metric_events` row `pdf_exported` is written with `{pdf_id, page_count, template_id, cached, filename}`, and a failed compile records nothing.
 
 ### 6.3 AI
 | Method | Path | Body → Response |

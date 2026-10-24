@@ -79,12 +79,13 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Content-addressed caching, HTTP caching headers, service-to-service calls (httpx, timeouts, retries), measuring latency.
   ✅ First compile < 3 s, second identical compile < 50 ms (cache hit). Logs show both.
 
-- [ ] **T1.9 Export endpoint** — HLD §6.2
+- [x] **T1.9 Export endpoint** — HLD §6.2
   `GET /resumes/{id}/export`, filename `Name_Role_Resume.pdf` (sanitise: spaces → `_`, strip unsafe characters). Write a `pdf_exported` metric event.
   🎯 `Content-Disposition`, filename sanitisation.
   ✅ Browser downloads `Lalit_ML_Engineer_Resume.pdf` and its text is selectable.
 
 **🚩 Gate M1: your own resume exports as one page from the API alone (no UI yet).**
+✅ Passed 2026-10-25: a real resume exported via `GET /resumes/{id}/export` as a 1-page A4 PDF with selectable text (checked with `pdftotext`), and a `pdf_exported` event was recorded.
 
 ---
 

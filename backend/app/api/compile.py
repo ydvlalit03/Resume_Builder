@@ -1,19 +1,23 @@
-"""Compile a resume to PDF and serve cached PDFs (HLD §6.2, §7.1)."""
+"""Compile, serve and export resume PDFs (HLD §6.2, §7.1)."""
 
 import asyncio
 import uuid
 
+import structlog
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from app.adapters.compiler_client import CompilerUnavailableError
 from app.adapters.db.repo import ResumeNotFoundError
 from app.adapters.pdf_cache import InvalidPdfIdError
-from app.api.deps import CompileServiceDep, PdfCacheDep, ResumeRepoDep
+from app.api.deps import CompileServiceDep, MetricRepoDep, PdfCacheDep, ResumeRepoDep
 from app.api.errors import ErrorResponse
+from app.domain.filename import export_filename
 from app.domain.resume_schema import ResumeData
 
 router = APIRouter(tags=["compile"])
+log = structlog.get_logger()
 
 # pdf ids are content hashes: the bytes behind an id never change, so caches may keep
 # them forever. "immutable" also stops browsers revalidating on reload.
@@ -112,6 +116,66 @@ async def get_pdf(pdf_id: str, request: Request, cache: PdfCacheDep) -> Response
             "Cache-Control": IMMUTABLE,
             "Content-Disposition": f'inline; filename="{pdf_id[:12]}.pdf"',
             "X-Page-Count": str(entry.page_count),
+        },
+    )
+
+
+@router.get(
+    "/resumes/{resume_id}/export",
+    response_class=FileResponse,
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "Download, named Name_Role_Resume.pdf",
+        },
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse, "description": "LaTeX failed; `log` has the TeX log"},
+        503: {"model": ErrorResponse},
+        504: {"model": ErrorResponse},
+    },
+)
+async def export_resume(
+    resume_id: uuid.UUID,
+    repo: ResumeRepoDep,
+    metrics: MetricRepoDep,
+    service: CompileServiceDep,
+    cache: PdfCacheDep,
+) -> Response:
+    """Final PDF as a download named `Name_Role_Resume.pdf` (F5).
+
+    Compiles through the same cache as `/compile`, so exporting what is already previewed
+    costs no compile. Records a `pdf_exported` metric event (HLD §5.2).
+    """
+    resume = await repo.get(resume_id)
+    if resume is None:
+        raise ResumeNotFoundError(f"Resume {resume_id} not found")
+
+    data = ResumeData.model_validate(resume.data)
+    outcome = await service.compile(resume.template_id, data)
+    entry = await asyncio.to_thread(cache.get, outcome.pdf_id)
+    if entry is None:  # only if the cache entry vanished between compile and read
+        raise CompilerUnavailableError("compiled PDF missing from cache")
+
+    filename = export_filename(data.basics.name, resume.role_label)
+    props = {
+        "pdf_id": outcome.pdf_id,
+        "page_count": outcome.page_count,
+        "template_id": resume.template_id,
+        "cached": outcome.cached,
+        "filename": filename.unicode,
+    }
+    await metrics.record("pdf_exported", resume_id=resume.id, props=props)
+    log.info("pdf_exported", resume_id=str(resume.id), **props)
+
+    return FileResponse(
+        entry.path,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": filename.content_disposition(),
+            # Same URL, different bytes after every save: never cache the export itself.
+            "Cache-Control": "no-store",
+            "X-Page-Count": str(outcome.page_count),
+            "X-Pdf-Id": outcome.pdf_id,
         },
     )
 
