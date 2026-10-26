@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from app.adapters.compiler_client import HttpCompilerClient
 from app.adapters.llm_client import GEMINI_BASE_URL, GeminiClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
+from app.api import ai, health, resumes, templates
 from app.api import compile as compile_api
-from app.api import health, resumes, templates
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(resumes.router, prefix=API_PREFIX)
     app.include_router(templates.router, prefix=API_PREFIX)
     app.include_router(compile_api.router, prefix=API_PREFIX)
+    app.include_router(ai.router, prefix=API_PREFIX)
     return app
 
 

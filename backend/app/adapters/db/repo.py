@@ -1,10 +1,11 @@
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.db.models import MetricEvent, Resume
+from app.adapters.db.models import AIGeneration, BulletEvent, MetricEvent, Resume
 
 
 class ResumeNotFoundError(Exception):
@@ -182,3 +183,52 @@ class MetricRepository:
             stmt = stmt.where(MetricEvent.name == name)
         result = await self.session.execute(stmt.order_by(MetricEvent.created_at))
         return list(result.scalars().all())
+
+
+class GenerationNotFoundError(Exception):
+    """Raised when an AI generation id does not exist."""
+
+
+class AIRepository:
+    """AI generations and what the user did with each bullet (HLD §5.2)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create_generation(self, **fields: Any) -> AIGeneration:
+        generation = AIGeneration(**fields)
+        self.session.add(generation)
+        await self.session.flush()
+        return generation
+
+    async def get_generation(self, generation_id: uuid.UUID) -> AIGeneration:
+        generation = await self.session.get(AIGeneration, generation_id)
+        if generation is None:
+            raise GenerationNotFoundError(f"AI generation {generation_id} not found")
+        return generation
+
+    async def record_event(
+        self,
+        generation_id: uuid.UUID,
+        bullet_index: int,
+        action: str,
+        final_text: str | None = None,
+        similarity: float | None = None,
+    ) -> BulletEvent:
+        event = BulletEvent(
+            generation_id=generation_id,
+            bullet_index=bullet_index,
+            action=action,
+            final_text=final_text,
+            similarity=similarity,
+        )
+        self.session.add(event)
+        await self.session.flush()
+        return event
+
+    async def calls_since(self, since: datetime) -> int:
+        """Model calls made since `since` (re-prompts count), for the daily cap."""
+        stmt = select(func.coalesce(func.sum(AIGeneration.attempts), 0)).where(
+            AIGeneration.created_at >= since
+        )
+        return int((await self.session.execute(stmt)).scalar_one())

@@ -4,6 +4,29 @@
  */
 
 export interface paths {
+    "/api/v1/ai/bullets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Bullets
+         * @description Three fact-checked bullet proposals for one project, internship or position.
+         *
+         *     Numbers the user did not give become `[X%]` / `[X]` placeholders. Technologies the
+         *     user did not mention are removed. Save accepted bullets with `PUT /resumes/{id}/data`.
+         */
+        post: operations["generate_bullets_api_v1_ai_bullets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -244,6 +267,45 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** BulletProposal */
+        BulletProposal: {
+            /**
+             * Placeholders
+             * @description [X%] / [X] spans the user must fill in
+             */
+            placeholders: components["schemas"]["Span"][];
+            /** Text */
+            text: string;
+            /** Violations Fixed */
+            violations_fixed: components["schemas"]["FixedViolation"][];
+            /** Warnings */
+            warnings: ("too_long" | "weak_verb")[];
+        };
+        /** BulletsRequest */
+        BulletsRequest: {
+            /** Input */
+            input: components["schemas"]["TextInput"];
+            /**
+             * Item Id
+             * @description Id of a project, internship or position
+             */
+            item_id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** BulletsResponse */
+        BulletsResponse: {
+            /** Bullets */
+            bullets: components["schemas"]["BulletProposal"][];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
+        };
         /** CGPAGrade */
         CGPAGrade: {
             /**
@@ -317,6 +379,21 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        };
+        /** FixedViolation */
+        FixedViolation: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "replaced" | "removed" | "flagged";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "tech";
+            /** Term */
+            term: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -572,6 +649,13 @@ export interface components {
             /** Items */
             items?: string[];
         };
+        /** Span */
+        Span: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+        };
         /** TemplateSummary */
         TemplateSummary: {
             /**
@@ -591,6 +675,19 @@ export interface components {
             thumbnail: string | null;
             /** Version */
             version: string;
+        };
+        /**
+         * TextInput
+         * @description Free text: "Built a RAG chatbot for sports queries using LangChain and Pathway".
+         */
+        TextInput: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
         };
         /** ValidationError */
         ValidationError: {
@@ -614,6 +711,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    generate_bullets_api_v1_ai_bullets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulletsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulletsResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;

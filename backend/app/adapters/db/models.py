@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -54,6 +54,60 @@ class MetricEvent(Base):
     )
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     props: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class AIGeneration(Base):
+    """One AI request and everything needed to audit it (HLD §5.2, §7.3).
+
+    `factcheck` records every violation found and fixed, so we can see how often the model
+    invents facts and whether a prompt change helped. `attempts` counts model calls (a
+    re-prompt after a failed check is a second call); the daily cap (T3.7) sums it.
+    """
+
+    __tablename__ = "ai_generations"
+    __table_args__ = (Index("ix_ai_generations_created_at", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)  # bullets | transform | shorten
+    input_type: Mapped[str] = mapped_column(String(32), nullable=False)  # text | github | qa | ...
+    input: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    output: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    factcheck: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    model: Mapped[str] = mapped_column(String(100), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class BulletEvent(Base):
+    """What the user did with one generated bullet (T3.7). Source of the acceptance rate."""
+
+    __tablename__ = "bullet_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    generation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_generations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    bullet_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    # For accepted/edited: the text the user kept, and how close it is to what we generated
+    # (1.0 = unchanged). Lets the metric tell a light edit from a rewrite.
+    final_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    similarity: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -97,6 +97,108 @@
         "title": "Bullet",
         "type": "object"
       },
+      "BulletProposal": {
+        "properties": {
+          "placeholders": {
+            "description": "[X%] / [X] spans the user must fill in",
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "violations_fixed": {
+            "items": {
+              "$ref": "#/components/schemas/FixedViolation"
+            },
+            "title": "Violations Fixed",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "too_long",
+                "weak_verb"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "placeholders",
+          "violations_fixed",
+          "warnings"
+        ],
+        "title": "BulletProposal",
+        "type": "object"
+      },
+      "BulletsRequest": {
+        "properties": {
+          "input": {
+            "discriminator": {
+              "mapping": {
+                "text": "#/components/schemas/TextInput"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextInput"
+              }
+            ],
+            "title": "Input"
+          },
+          "item_id": {
+            "description": "Id of a project, internship or position",
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "item_id",
+          "input"
+        ],
+        "title": "BulletsRequest",
+        "type": "object"
+      },
+      "BulletsResponse": {
+        "properties": {
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/BulletProposal"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Bullets",
+            "type": "array"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullets"
+        ],
+        "title": "BulletsResponse",
+        "type": "object"
+      },
       "CGPAGrade": {
         "additionalProperties": false,
         "properties": {
@@ -318,6 +420,38 @@
           "detail"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FixedViolation": {
+        "properties": {
+          "action": {
+            "enum": [
+              "replaced",
+              "removed",
+              "flagged"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "tech"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "term",
+          "action"
+        ],
+        "title": "FixedViolation",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1070,6 +1204,24 @@
         "title": "SkillCategory",
         "type": "object"
       },
+      "Span": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Span",
+        "type": "object"
+      },
       "TemplateSummary": {
         "properties": {
           "ats": {
@@ -1131,6 +1283,29 @@
         "title": "TemplateSummary",
         "type": "object"
       },
+      "TextInput": {
+        "additionalProperties": false,
+        "description": "Free text: \"Built a RAG chatbot for sports queries using LangChain and Pathway\".",
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TextInput",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1179,6 +1354,78 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/bullets": {
+      "post": {
+        "description": "Three fact-checked bullet proposals for one project, internship or position.\n\nNumbers the user did not give become `[X%]` / `[X]` placeholders. Technologies the\nuser did not mention are removed. Save accepted bullets with `PUT /resumes/{id}/data`.",
+        "operationId": "generate_bullets_api_v1_ai_bullets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulletsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Generate Bullets",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",

@@ -16,10 +16,10 @@ from sqlalchemy.ext.asyncio import (
 
 from app.adapters.db.models import Base
 from app.adapters.pdf_cache import PdfCache
-from app.api.deps import get_compiler, get_pdf_cache
+from app.api.deps import get_compiler, get_llm, get_pdf_cache
 from app.config import Settings, get_settings
 from app.main import create_app
-from tests.fakes import FakeCompiler
+from tests.fakes import FakeCompiler, FakeLLMClient
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -51,17 +51,24 @@ def fake_compiler() -> FakeCompiler:
 
 
 @pytest.fixture
+def fake_llm() -> FakeLLMClient:
+    return FakeLLMClient()
+
+
+@pytest.fixture
 def pdf_cache(tmp_path: Path) -> PdfCache:
     return PdfCache(tmp_path / "pdf-cache")
 
 
 @pytest.fixture
-def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache) -> FastAPI:
+def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache, fake_llm: FakeLLMClient) -> FastAPI:
     app = create_app(Settings(env="test"))
     # API tests use an in-memory compiler and a per-test cache folder. The real sandboxed
     # compiler is exercised by tests/test_compile_integration.py and compiler/tests.
     app.dependency_overrides[get_compiler] = lambda: fake_compiler
     app.dependency_overrides[get_pdf_cache] = lambda: pdf_cache
+    # No test ever calls a paid model. scripts/llm_smoke.py is the manual check (T3.1).
+    app.dependency_overrides[get_llm] = lambda: fake_llm
     return app
 
 

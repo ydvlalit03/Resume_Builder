@@ -12,8 +12,9 @@ from app.adapters.compiler_client import (
     CompileTimeoutError,
     TexCompileError,
 )
-from app.adapters.db.repo import ResumeNotFoundError, StaleVersionError
+from app.adapters.db.repo import GenerationNotFoundError, ResumeNotFoundError, StaleVersionError
 from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
+from app.domain.resume_items import ItemNotFoundError
 from app.services.template_registry import TemplateNotFoundError
 
 
@@ -39,6 +40,34 @@ def register_error_handlers(app: FastAPI) -> None:
         error = ErrorResponse(
             type="not_found",
             title="Resume Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(ItemNotFoundError)
+    async def item_not_found_handler(request: Request, exc: ItemNotFoundError) -> JSONResponse:
+        error = ErrorResponse(
+            type="item_not_found",
+            title="Resume Item Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(GenerationNotFoundError)
+    async def generation_not_found_handler(
+        request: Request, exc: GenerationNotFoundError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="generation_not_found",
+            title="AI Generation Not Found",
             status=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         )

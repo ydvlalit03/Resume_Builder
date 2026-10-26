@@ -273,11 +273,13 @@ As built (T1.8):
 ### 6.3 AI
 | Method | Path | Body → Response |
 |--------|------|-----------------|
-| POST | `/ai/bullets` | `{ resume_id, project_id, input: { type: "text", text } \| { type: "github", url } \| { type: "qa", what, tech, result, numbers } }` → `{ generation_id, bullets: [{ text, placeholders: [{start,end}], violations_fixed: [...] }] }` (exactly 3) |
-| POST | `/ai/bullets/transform` | `{ generation_id?, resume_id, project_id, bullet_text, action: "regenerate" \| "shorter" \| "more_technical" }` → `{ generation_id, bullet }` |
+| POST | `/ai/bullets` | `{ resume_id, item_id, input: { type: "text", text } \| { type: "github", url } \| { type: "qa", what, tech, result, numbers } }` → `{ generation_id, bullets: [{ text, placeholders: [{start,end}], violations_fixed: [...], warnings: [...] }] }` (exactly 3) |
+| POST | `/ai/bullets/transform` | `{ generation_id?, resume_id, item_id, bullet_text, action: "regenerate" \| "shorter" \| "more_technical" }` → `{ generation_id, bullet }` |
 | POST | `/ai/shorten` | `{ resume_id, bullet_ids: [...] }` → proposed shorter texts (user accepts) |
 | POST | `/ai/events` | `{ generation_id, bullet_index, action }` → 204 |
 | GET | `/github/context?url=` | Debug: shows exactly what we feed the model from a repo |
+
+`item_id` is the id of a project, internship or position: all three have bullets.
 
 AI endpoints never write to the resume directly. They return proposals, and the frontend saves accepted ones through `PUT /resumes/{id}/data`. **One write path** for resume data keeps things simple and safe.
 

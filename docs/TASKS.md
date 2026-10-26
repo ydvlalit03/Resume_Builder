@@ -139,7 +139,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Writing deterministic guards around non-deterministic systems, regex, normalisation, golden tests.
   ✅ 30+ unit tests covering invented numbers, invented tech, aliases (`postgres` vs `PostgreSQL`), and numbers that are in the input (must be kept).
 
-- [ ] **T3.3 `POST /ai/bullets` from free text**
+- [x] **T3.3 `POST /ai/bullets` from free text**
   Prompt (in a versioned file), JSON schema, validate (exactly 3, ≤ `max_bullet_chars`, starts with a verb), fact-check, store in `ai_generations`, return placeholder spans.
   🎯 Prompt engineering, structured outputs, validation and retry.
   ✅ Input "Built a RAG chatbot for sports queries using LangChain and Pathway" → 3 bullets, no numbers except `[X%]`, only LangChain/Pathway/RAG as tech.
