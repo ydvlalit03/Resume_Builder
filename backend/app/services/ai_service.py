@@ -7,6 +7,7 @@ user accepts through the normal `PUT /resumes/{id}/data` (one write path, HLD §
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import structlog
@@ -38,6 +39,14 @@ TransformAction = Literal["regenerate", "shorter", "more_technical"]
 
 # Extra rule for one bullet; returns a message for the model, or None if the bullet is fine.
 ExtraCheck = Callable[[str], str | None]
+
+
+class AIDailyCapError(Exception):
+    """The daily model-call budget is used up (T3.7)."""
+
+    def __init__(self, cap: int, retry_after_s: int) -> None:
+        super().__init__(f"Daily AI limit of {cap} calls reached. It resets at 00:00 UTC.")
+        self.retry_after_s = retry_after_s
 
 
 @dataclass(frozen=True)
@@ -103,15 +112,18 @@ class AIService:
         repo: AIRepository,
         registry: TemplateRegistry,
         github: GitHubClient,
+        daily_cap: int,
     ) -> None:
         self._llm = llm
         self._repo = repo
         self._registry = registry
         self._github = github
+        self._daily_cap = daily_cap
 
     async def generate_bullets(self, resume: Resume, item_id: str, spec: BulletInput) -> Generation:
         data = ResumeData.model_validate(resume.data)
         item = find_item(data, item_id)
+        await self._ensure_under_daily_cap()
         facts, facts_label, input_extra = await self._facts(spec)
         max_chars = self._registry.get(resume.template_id).max_bullet_chars
         prompt = load_prompt(BULLETS_PROMPT)
@@ -172,6 +184,7 @@ class AIService:
         """
         data = ResumeData.model_validate(resume.data)
         item = find_item(data, item_id)
+        await self._ensure_under_daily_cap()
         facts = ""
         if generation_id is not None:
             parent = await self._repo.get_generation(generation_id)
@@ -219,6 +232,15 @@ class AIService:
         )
         log.info("ai_bullet_transformed", generation_id=str(generation.id), action=action)
         return Generation(generation.id, [bullet])
+
+    async def _ensure_under_daily_cap(self) -> None:
+        now = datetime.now(UTC)
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        used = await self._repo.calls_since(midnight)
+        if used >= self._daily_cap:
+            reset_in = (midnight + timedelta(days=1) - now).total_seconds()
+            log.warning("ai_daily_cap_reached", used=used, cap=self._daily_cap)
+            raise AIDailyCapError(self._daily_cap, max(1, int(reset_in)))
 
     async def _facts(self, spec: BulletInput) -> tuple[str, str, dict[str, Any]]:
         """(facts for the model and the fact checker, how to label them, extra to store)."""

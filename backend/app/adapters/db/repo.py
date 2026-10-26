@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db.models import AIGeneration, BulletEvent, MetricEvent, Resume
@@ -232,3 +233,22 @@ class AIRepository:
             AIGeneration.created_at >= since
         )
         return int((await self.session.execute(stmt)).scalar_one())
+
+    async def generations_since(self, since: datetime) -> list[AIGeneration]:
+        stmt = select(AIGeneration).where(AIGeneration.created_at >= since)
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def final_actions_since(self, since: datetime) -> list[BulletEvent]:
+        """The latest event per generated bullet, for generations made since `since`."""
+        recent = select(AIGeneration.id).where(AIGeneration.created_at >= since)
+        stmt = (
+            select(BulletEvent)
+            .where(BulletEvent.generation_id.in_(recent))
+            .ext(distinct_on(BulletEvent.generation_id, BulletEvent.bullet_index))
+            .order_by(
+                BulletEvent.generation_id,
+                BulletEvent.bullet_index,
+                BulletEvent.created_at.desc(),
+            )
+        )
+        return list((await self.session.execute(stmt)).scalars().all())

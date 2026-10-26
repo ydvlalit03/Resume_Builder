@@ -157,7 +157,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   `POST /ai/bullets/transform` for regenerate / shorter / more_technical. Same fact check.
   ✅ "Shorter" always returns fewer characters.
 
-- [ ] **T3.7 Events + daily cap**
+- [x] **T3.7 Events + daily cap**
   `POST /ai/events`, a daily AI-call cap returning 429, and a small `GET /metrics/ai` (acceptance rate).
   🎯 Product metrics, rate limiting.
   ✅ Acceptance rate is computed from real events.

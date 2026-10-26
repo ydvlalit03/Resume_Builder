@@ -1,21 +1,24 @@
 """AI endpoints (HLD §6.3). They return proposals and never write resume data."""
 
 import uuid
-from typing import Any, Literal
+from typing import Any, Literal, NoReturn
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 
 from app.adapters.db.repo import ResumeNotFoundError
-from app.api.deps import AIServiceDep, ResumeRepoDep
+from app.api.deps import AIRepoDep, AIServiceDep, ResumeRepoDep
 from app.api.errors import ErrorResponse
 from app.domain.ai_inputs import BulletInput
+from app.domain.ai_metrics import BulletAction, similarity
 from app.services.ai_service import GeneratedBullet, TransformAction
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 AI_ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Resume or item not found"},
+    429: {"model": ErrorResponse, "description": "Daily AI limit reached; see Retry-After"},
     502: {"model": ErrorResponse, "description": "The model's answer was unusable; retry"},
     503: {"model": ErrorResponse, "description": "AI not configured or provider unavailable"},
 }
@@ -115,3 +118,45 @@ async def transform_bullet(
     return TransformResponse(
         generation_id=generation.id, bullet=BulletProposal.of(generation.bullets[0])
     )
+
+
+class BulletEventRequest(BaseModel):
+    generation_id: uuid.UUID
+    bullet_index: int = Field(..., ge=0)
+    action: BulletAction
+    final_text: str | None = Field(
+        default=None,
+        max_length=1000,
+        description="The text the user kept. Required for `edited`; optional for `accepted`.",
+    )
+
+
+@router.post(
+    "/events",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        404: {"model": ErrorResponse, "description": "Generation not found"},
+        422: {"model": ErrorResponse, "description": "Bad bullet_index or missing final_text"},
+    },
+)
+async def record_bullet_event(body: BulletEventRequest, repo: AIRepoDep) -> Response:
+    """What the user did with one proposed bullet. Feeds `GET /metrics/ai` (T3.7)."""
+    generation = await repo.get_generation(body.generation_id)
+    bullets: list[str] = generation.output.get("bullets", [])
+    if body.bullet_index >= len(bullets):
+        _invalid("bullet_index", f"Generation has {len(bullets)} bullets", "out_of_range")
+    if body.action == "edited" and not body.final_text:
+        _invalid("final_text", "Required when action is 'edited'", "missing")
+
+    score = None
+    if body.action in ("accepted", "edited"):
+        generated = bullets[body.bullet_index]
+        score = similarity(generated, body.final_text) if body.final_text else 1.0
+    await repo.record_event(
+        body.generation_id, body.bullet_index, body.action, body.final_text, score
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _invalid(field: str, msg: str, error_type: str) -> NoReturn:
+    raise RequestValidationError([{"loc": ("body", field), "msg": msg, "type": error_type}])

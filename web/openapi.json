@@ -1,6 +1,132 @@
 {
   "components": {
     "schemas": {
+      "AIMetricsResponse": {
+        "properties": {
+          "acceptance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Rate"
+          },
+          "accepted_as_is": {
+            "title": "Accepted As Is",
+            "type": "integer"
+          },
+          "accepted_heavy_edit": {
+            "title": "Accepted Heavy Edit",
+            "type": "integer"
+          },
+          "accepted_light_edit": {
+            "title": "Accepted Light Edit",
+            "type": "integer"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "bullets_generated": {
+            "title": "Bullets Generated",
+            "type": "integer"
+          },
+          "discarded": {
+            "title": "Discarded",
+            "type": "integer"
+          },
+          "generations": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Generations",
+            "type": "object"
+          },
+          "generations_with_violations": {
+            "title": "Generations With Violations",
+            "type": "integer"
+          },
+          "light_edit_min_similarity": {
+            "title": "Light Edit Min Similarity",
+            "type": "number"
+          },
+          "llm_calls": {
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "number_violations": {
+            "title": "Number Violations",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "regenerated": {
+            "title": "Regenerated",
+            "type": "integer"
+          },
+          "reprompted": {
+            "title": "Reprompted",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "tech_violations": {
+            "title": "Tech Violations",
+            "type": "integer"
+          },
+          "tokens_in": {
+            "title": "Tokens In",
+            "type": "integer"
+          },
+          "tokens_out": {
+            "title": "Tokens Out",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "since",
+          "light_edit_min_similarity",
+          "generations",
+          "llm_calls",
+          "tokens_in",
+          "tokens_out",
+          "avg_latency_ms",
+          "bullets_generated",
+          "accepted_as_is",
+          "accepted_light_edit",
+          "accepted_heavy_edit",
+          "regenerated",
+          "discarded",
+          "pending",
+          "acceptance_rate",
+          "generations_with_violations",
+          "number_violations",
+          "tech_violations",
+          "reprompted"
+        ],
+        "title": "AIMetricsResponse",
+        "type": "object"
+      },
       "Achievement": {
         "additionalProperties": false,
         "properties": {
@@ -95,6 +221,50 @@
           "text"
         ],
         "title": "Bullet",
+        "type": "object"
+      },
+      "BulletEventRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "accepted",
+              "edited",
+              "regenerated",
+              "discarded"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "bullet_index": {
+            "minimum": 0.0,
+            "title": "Bullet Index",
+            "type": "integer"
+          },
+          "final_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The text the user kept. Required for `edited`; optional for `accepted`.",
+            "title": "Final Text"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullet_index",
+          "action"
+        ],
+        "title": "BulletEventRequest",
         "type": "object"
       },
       "BulletProposal": {
@@ -1660,6 +1830,16 @@
             },
             "description": "Validation Error"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
           "502": {
             "content": {
               "application/json": {
@@ -1732,6 +1912,16 @@
             },
             "description": "Validation Error"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
           "502": {
             "content": {
               "application/json": {
@@ -1754,6 +1944,51 @@
           }
         },
         "summary": "Transform Bullet",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/events": {
+      "post": {
+        "description": "What the user did with one proposed bullet. Feeds `GET /metrics/ai` (T3.7).",
+        "operationId": "record_bullet_event_api_v1_ai_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Generation not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad bullet_index or missing final_text"
+          }
+        },
+        "summary": "Record Bullet Event",
         "tags": [
           "ai"
         ]
@@ -1854,6 +2089,52 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/metrics/ai": {
+      "get": {
+        "description": "Acceptance rate of AI bullets (gate M3: >= 0.7) and how often the fact check fired.\n\n`acceptance_rate` = bullets kept as generated or after a light edit, divided by bullets\nthe user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.",
+        "operationId": "ai_metrics_api_v1_metrics_ai_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIMetricsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Metrics",
+        "tags": [
+          "metrics"
         ]
       }
     },

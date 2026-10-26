@@ -21,6 +21,7 @@ from app.adapters.github_client import (
 )
 from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
 from app.domain.resume_items import ItemNotFoundError
+from app.services.ai_service import AIDailyCapError
 from app.services.template_registry import TemplateNotFoundError
 
 
@@ -155,6 +156,20 @@ def register_error_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content=error.model_dump(exclude_none=True),
             headers={"Retry-After": "10"},
+        )
+
+    @app.exception_handler(AIDailyCapError)
+    async def ai_daily_cap_handler(request: Request, exc: AIDailyCapError) -> JSONResponse:
+        error = ErrorResponse(
+            type="ai_daily_cap",
+            title="Daily AI Limit Reached",
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content=error.model_dump(exclude_none=True),
+            headers={"Retry-After": str(exc.retry_after_s)},
         )
 
     @app.exception_handler(LLMBadOutputError)

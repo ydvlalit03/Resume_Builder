@@ -8,6 +8,7 @@ from app.adapters.db.repo import AIRepository, MetricRepository, ResumeRepositor
 from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMClient
 from app.adapters.pdf_cache import PdfCache
+from app.config import Settings, get_settings
 from app.db import get_session
 from app.services.ai_service import AIService
 from app.services.compile_service import CompileService
@@ -69,9 +70,13 @@ CompileServiceDep = Annotated[CompileService, Depends(get_compile_service)]
 
 
 def get_ai_service(
-    llm: LLMDep, repo: AIRepoDep, registry: TemplateRegistryDep, github: GitHubDep
+    llm: LLMDep,
+    repo: AIRepoDep,
+    registry: TemplateRegistryDep,
+    github: GitHubDep,
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AIService:
-    return AIService(llm, repo, registry, github)
+    return AIService(llm, repo, registry, github, daily_cap=settings.ai_daily_call_cap)
 
 
 AIServiceDep = Annotated[AIService, Depends(get_ai_service)]

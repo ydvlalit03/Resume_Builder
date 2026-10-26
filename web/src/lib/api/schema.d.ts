@@ -50,6 +50,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Bullet Event
+         * @description What the user did with one proposed bullet. Feeds `GET /metrics/ai` (T3.7).
+         */
+        post: operations["record_bullet_event_api_v1_ai_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github/context": {
         parameters: {
             query?: never;
@@ -79,6 +99,29 @@ export interface paths {
         };
         /** Health */
         get: operations["health_api_v1_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Metrics
+         * @description Acceptance rate of AI bullets (gate M3: >= 0.7) and how often the fact check fired.
+         *
+         *     `acceptance_rate` = bullets kept as generated or after a light edit, divided by bullets
+         *     the user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.
+         */
+        get: operations["ai_metrics_api_v1_metrics_ai_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -269,6 +312,54 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIMetricsResponse */
+        AIMetricsResponse: {
+            /** Acceptance Rate */
+            acceptance_rate: number | null;
+            /** Accepted As Is */
+            accepted_as_is: number;
+            /** Accepted Heavy Edit */
+            accepted_heavy_edit: number;
+            /** Accepted Light Edit */
+            accepted_light_edit: number;
+            /** Avg Latency Ms */
+            avg_latency_ms: number | null;
+            /** Bullets Generated */
+            bullets_generated: number;
+            /** Discarded */
+            discarded: number;
+            /** Generations */
+            generations: {
+                [key: string]: number;
+            };
+            /** Generations With Violations */
+            generations_with_violations: number;
+            /** Light Edit Min Similarity */
+            light_edit_min_similarity: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Number Violations */
+            number_violations: number;
+            /** Pending */
+            pending: number;
+            /** Regenerated */
+            regenerated: number;
+            /** Reprompted */
+            reprompted: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Tech Violations */
+            tech_violations: number;
+            /** Tokens In */
+            tokens_in: number;
+            /** Tokens Out */
+            tokens_out: number;
+            /** Window Days */
+            window_days: number;
+        };
         /** Achievement */
         Achievement: {
             /** Id */
@@ -309,6 +400,26 @@ export interface components {
             source: "ai" | "manual";
             /** Text */
             text: string;
+        };
+        /** BulletEventRequest */
+        BulletEventRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accepted" | "edited" | "regenerated" | "discarded";
+            /** Bullet Index */
+            bullet_index: number;
+            /**
+             * Final Text
+             * @description The text the user kept. Required for `edited`; optional for `accepted`.
+             */
+            final_text?: string | null;
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
         };
         /** BulletProposal */
         BulletProposal: {
@@ -910,6 +1021,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description The model's answer was unusable; retry */
             502: {
                 headers: {
@@ -970,6 +1090,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description The model's answer was unusable; retry */
             502: {
                 headers: {
@@ -981,6 +1110,46 @@ export interface operations {
             };
             /** @description AI not configured or provider unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_bullet_event_api_v1_ai_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulletEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Generation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad bullet_index or missing final_text */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1064,6 +1233,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    ai_metrics_api_v1_metrics_ai_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
