@@ -13,8 +13,9 @@ import structlog
 
 from app.adapters.db.models import Resume
 from app.adapters.db.repo import AIRepository
+from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMBadOutputError, LLMClient, LLMResult
-from app.domain.ai_inputs import BulletInput
+from app.domain.ai_inputs import BulletInput, GitHubInput
 from app.domain.bullet_rules import (
     PROBLEM_TOO_LONG,
     PROBLEM_WEAK_VERB,
@@ -93,19 +94,31 @@ def bullets_schema(count: int) -> dict[str, Any]:
 
 
 class AIService:
-    def __init__(self, llm: LLMClient, repo: AIRepository, registry: TemplateRegistry) -> None:
+    def __init__(
+        self,
+        llm: LLMClient,
+        repo: AIRepository,
+        registry: TemplateRegistry,
+        github: GitHubClient,
+    ) -> None:
         self._llm = llm
         self._repo = repo
         self._registry = registry
+        self._github = github
 
     async def generate_bullets(self, resume: Resume, item_id: str, spec: BulletInput) -> Generation:
         data = ResumeData.model_validate(resume.data)
         item = find_item(data, item_id)
-        facts = spec.facts()
+        facts, facts_label, input_extra = await self._facts(spec)
         max_chars = self._registry.get(resume.template_id).max_bullet_chars
         prompt = load_prompt(BULLETS_PROMPT)
         user = prompt.render(
-            "user", count=BULLET_COUNT, item=item, facts=facts, max_chars=max_chars
+            "user",
+            count=BULLET_COUNT,
+            item=item,
+            facts=facts,
+            facts_label=facts_label,
+            max_chars=max_chars,
         )
 
         usage = _Usage()
@@ -121,7 +134,7 @@ class AIService:
             resume_id=resume.id,
             kind="bullets",
             input_type=spec.type,
-            input={"item_id": item_id, "item": asdict(item), **spec.model_dump()},
+            input={"item_id": item_id, "item": asdict(item), **spec.model_dump(), **input_extra},
             output={"attempts": result.raw_outputs, "bullets": [b.text for b in result.bullets]},
             factcheck=_factcheck_record(result),
             prompt_version=prompt.version,
@@ -135,6 +148,21 @@ class AIService:
             **usage.totals(),
         )
         return Generation(generation.id, result.bullets)
+
+    async def _facts(self, spec: BulletInput) -> tuple[str, str, dict[str, Any]]:
+        """(facts for the model and the fact checker, how to label them, extra to store)."""
+        if isinstance(spec, GitHubInput):
+            context = await self._github.fetch_context(spec.url)
+            facts = context.as_text()
+            if spec.notes:
+                facts += f"\n\nThe user adds: {spec.notes}"
+            extra = {
+                "repo": f"{context.owner}/{context.repo}",
+                "head_sha": context.head_sha,
+                "context": facts,
+            }
+            return facts, "What the user's GitHub repository shows", extra
+        return spec.facts(), "What the user told us", {}
 
     async def _generate_checked(
         self,

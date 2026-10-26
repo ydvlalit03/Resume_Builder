@@ -68,8 +68,10 @@ def get_compile_service(
 CompileServiceDep = Annotated[CompileService, Depends(get_compile_service)]
 
 
-def get_ai_service(llm: LLMDep, repo: AIRepoDep, registry: TemplateRegistryDep) -> AIService:
-    return AIService(llm, repo, registry)
+def get_ai_service(
+    llm: LLMDep, repo: AIRepoDep, registry: TemplateRegistryDep, github: GitHubDep
+) -> AIService:
+    return AIService(llm, repo, registry, github)
 
 
 AIServiceDep = Annotated[AIService, Depends(get_ai_service)]

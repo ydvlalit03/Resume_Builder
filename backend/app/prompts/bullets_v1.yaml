@@ -34,7 +34,7 @@ user: |
   {%- endfor %}
   {%- endif %}
 
-  What the user told us:
+  {{ facts_label }}:
   """
   {{ facts }}
   """

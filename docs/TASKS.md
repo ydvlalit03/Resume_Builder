@@ -149,7 +149,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Consuming third-party REST APIs, rate limits, caching, graceful errors.
   ✅ Works on 3 of your own repos and returns a clear error for a missing repo.
 
-- [ ] **T3.5 GitHub and Q&A input types**
+- [x] **T3.5 GitHub and Q&A input types**
   Extend `/ai/bullets` to `type: "github"` and `type: "qa"`.
   ✅ Bullets from a repo URL mention only tech present in the repo.
 

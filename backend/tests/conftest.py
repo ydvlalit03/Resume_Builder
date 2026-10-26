@@ -3,6 +3,7 @@ import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
+import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -15,11 +16,12 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.adapters.db.models import Base
+from app.adapters.github_client import GitHubClient
 from app.adapters.pdf_cache import PdfCache
-from app.api.deps import get_compiler, get_llm, get_pdf_cache
+from app.api.deps import get_compiler, get_github, get_llm, get_pdf_cache
 from app.config import Settings, get_settings
 from app.main import create_app
-from tests.fakes import FakeCompiler, FakeLLMClient
+from tests.fakes import FakeCompiler, FakeGitHub, FakeLLMClient
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -56,12 +58,27 @@ def fake_llm() -> FakeLLMClient:
 
 
 @pytest.fixture
+def fake_github() -> FakeGitHub:
+    return FakeGitHub()
+
+
+@pytest.fixture
+def github(fake_github: FakeGitHub) -> GitHubClient:
+    http = httpx2.AsyncClient(
+        base_url="https://api.github.test", transport=httpx2.MockTransport(fake_github.handler)
+    )
+    return GitHubClient(http)
+
+
+@pytest.fixture
 def pdf_cache(tmp_path: Path) -> PdfCache:
     return PdfCache(tmp_path / "pdf-cache")
 
 
 @pytest.fixture
-def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache, fake_llm: FakeLLMClient) -> FastAPI:
+def app(
+    fake_compiler: FakeCompiler, pdf_cache: PdfCache, fake_llm: FakeLLMClient, github: GitHubClient
+) -> FastAPI:
     app = create_app(Settings(env="test"))
     # API tests use an in-memory compiler and a per-test cache folder. The real sandboxed
     # compiler is exercised by tests/test_compile_integration.py and compiler/tests.
@@ -69,6 +86,7 @@ def app(fake_compiler: FakeCompiler, pdf_cache: PdfCache, fake_llm: FakeLLMClien
     app.dependency_overrides[get_pdf_cache] = lambda: pdf_cache
     # No test ever calls a paid model. scripts/llm_smoke.py is the manual check (T3.1).
     app.dependency_overrides[get_llm] = lambda: fake_llm
+    app.dependency_overrides[get_github] = lambda: github
     return app
 
 

@@ -252,3 +252,130 @@ def test_ai_not_configured_is_503(client: TestClient, resume_id: str) -> None:
 
     assert resp.status_code == 503
     assert resp.json()["type"] == "ai_unavailable"
+
+
+# ------------------------------------------------------------------ T3.5: GitHub and Q&A
+
+
+def generate_with(client: TestClient, resume_id: str, spec: dict[str, Any]) -> Any:
+    return client.post(
+        "/api/v1/ai/bullets", json={"resume_id": resume_id, "item_id": "p1", "input": spec}
+    )
+
+
+def test_github_bullets_mention_only_tech_in_the_repo(
+    client: TestClient, resume_id: str, fake_llm: FakeLLMClient
+) -> None:
+    # The fake repo (tests/fakes.py) mentions LangChain, Pathway, Python, TypeScript, Docker.
+    invented = {
+        "bullets": [
+            "Built a RAG chatbot with LangChain and Pathway deployed on Kubernetes.",
+            "Streamed live match updates into the index with Pathway and Kafka.",
+            "Containerised the Python service with Docker for reproducible deploys.",
+        ]
+    }
+    fake_llm.answer(invented, invented)
+
+    resp = generate_with(
+        client, resume_id, {"type": "github", "url": "https://github.com/lalit/sports-bot"}
+    )
+
+    assert resp.status_code == 200, resp.text
+    texts = [b["text"] for b in resp.json()["bullets"]]
+    assert texts == [
+        "Built a RAG chatbot with LangChain and Pathway deployed.",
+        "Streamed live match updates into the index with Pathway.",
+        "Containerised the Python service with Docker for reproducible deploys.",
+    ]
+    prompt = fake_llm.calls[0][0]
+    assert "What the user's GitHub repository shows:" in prompt
+    assert "Languages: Python (75%), TypeScript (25%)" in prompt
+    assert "- fix: retry LangChain calls" in prompt
+
+
+def test_github_notes_count_as_facts(
+    client: TestClient, resume_id: str, fake_llm: FakeLLMClient, engine: AsyncEngine
+) -> None:
+    fake_llm.answer({"bullets": [*GOOD[:2], "Served 300 fans during the IPL final."]})
+
+    body = generate_with(
+        client,
+        resume_id,
+        {
+            "type": "github",
+            "url": "github.com/lalit/sports-bot",
+            "notes": "300 fans used it during the IPL final",
+        },
+    ).json()
+
+    assert body["bullets"][2]["text"] == "Served 300 fans during the IPL final."
+    row = stored(engine, body["generation_id"])
+    assert row.input_type == "github"
+    assert row.input["repo"] == "lalit/sports-bot"
+    assert row.input["head_sha"] == "a" * 40
+    assert "The user adds: 300 fans" in row.input["context"]
+
+
+def test_github_missing_repo_is_404_and_costs_no_model_call(
+    client: TestClient, resume_id: str, fake_llm: FakeLLMClient
+) -> None:
+    resp = generate_with(client, resume_id, {"type": "github", "url": "github.com/lalit/nope"})
+
+    assert resp.status_code == 404
+    assert resp.json()["type"] == "repo_not_found"
+    assert fake_llm.calls == []
+
+
+def test_github_bad_url_is_422(client: TestClient, resume_id: str) -> None:
+    resp = generate_with(client, resume_id, {"type": "github", "url": "gitlab.com/a/b"})
+    assert resp.status_code == 422
+    assert resp.json()["type"] == "invalid_repo_url"
+
+
+def test_qa_answers_become_the_facts(
+    client: TestClient, resume_id: str, fake_llm: FakeLLMClient
+) -> None:
+    fake_llm.answer(
+        {
+            "bullets": [
+                "Built a sports chatbot with LangChain serving 120 users.",
+                "Cut answer time by 40% by caching retrieval in Redis.",
+                "Indexed match reports with Pathway for live answers.",
+            ]
+        },
+        {
+            "bullets": [
+                "Built a sports chatbot with LangChain serving 120 users.",
+                "Cut answer time by 40% by caching retrieval in Redis.",
+                "Indexed match reports with Pathway for live answers.",
+            ]
+        },
+    )
+
+    resp = generate_with(
+        client,
+        resume_id,
+        {
+            "type": "qa",
+            "what": "A chatbot that answers cricket questions",
+            "tech": "LangChain, Pathway",
+            "result": "Friends used it during the World Cup",
+            "numbers": "120 users, answers 40% faster than before",
+        },
+    )
+
+    assert resp.status_code == 200, resp.text
+    texts = [b["text"] for b in resp.json()["bullets"]]
+    assert texts[0] == "Built a sports chatbot with LangChain serving 120 users."
+    assert texts[1] == "Cut answer time by 40% by caching retrieval."  # Redis was not given
+    prompt = fake_llm.calls[0][0]
+    assert "What I built: A chatbot that answers cricket questions" in prompt
+    assert "Numbers: 120 users, answers 40% faster than before" in prompt
+
+
+def test_qa_needs_what(client: TestClient, resume_id: str) -> None:
+    assert generate_with(client, resume_id, {"type": "qa", "tech": "Go"}).status_code == 422
+
+
+def test_unknown_input_type_is_422(client: TestClient, resume_id: str) -> None:
+    assert generate_with(client, resume_id, {"type": "pdf", "text": "x" * 20}).status_code == 422

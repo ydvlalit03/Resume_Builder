@@ -19,4 +19,34 @@ class TextInput(_Input):
         return self.text
 
 
-BulletInput = Annotated[TextInput, Field(discriminator="type")]
+class GitHubInput(_Input):
+    """A repo URL. Its README, languages, files and commits become the facts (T3.5)."""
+
+    type: Literal["github"] = "github"
+    url: str = Field(..., min_length=1, max_length=300)
+    notes: str | None = Field(
+        default=None, max_length=1000, description="Optional: your part in it, results"
+    )
+
+
+class QAInput(_Input):
+    """Guided questions for users who find a blank text box hard (T3.5)."""
+
+    type: Literal["qa"] = "qa"
+    what: str = Field(..., min_length=5, max_length=1000, description="What did you build?")
+    tech: str = Field(default="", max_length=500, description="Which tools and languages?")
+    result: str = Field(default="", max_length=1000, description="What happened because of it?")
+    numbers: str = Field(default="", max_length=500, description="Any numbers: users, speed...")
+
+    def facts(self) -> str:
+        lines = [f"What I built: {self.what}"]
+        if self.tech:
+            lines.append(f"Technologies: {self.tech}")
+        if self.result:
+            lines.append(f"Result: {self.result}")
+        if self.numbers:
+            lines.append(f"Numbers: {self.numbers}")
+        return "\n".join(lines)
+
+
+BulletInput = Annotated[TextInput | GitHubInput | QAInput, Field(discriminator="type")]

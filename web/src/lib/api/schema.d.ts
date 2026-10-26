@@ -304,7 +304,7 @@ export interface components {
         /** BulletsRequest */
         BulletsRequest: {
             /** Input */
-            input: components["schemas"]["TextInput"];
+            input: components["schemas"]["TextInput"] | components["schemas"]["GitHubInput"] | components["schemas"]["QAInput"];
             /**
              * Item Id
              * @description Id of a project, internship or position
@@ -448,6 +448,24 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * GitHubInput
+         * @description A repo URL. Its README, languages, files and commits become the facts (T3.5).
+         */
+        GitHubInput: {
+            /**
+             * Notes
+             * @description Optional: your part in it, results
+             */
+            notes?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "github";
+            /** Url */
+            url: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -568,6 +586,40 @@ export interface components {
             start?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * QAInput
+         * @description Guided questions for users who find a blank text box hard (T3.5).
+         */
+        QAInput: {
+            /**
+             * Numbers
+             * @description Any numbers: users, speed...
+             * @default
+             */
+            numbers: string;
+            /**
+             * Result
+             * @description What happened because of it?
+             * @default
+             */
+            result: string;
+            /**
+             * Tech
+             * @description Which tools and languages?
+             * @default
+             */
+            tech: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qa";
+            /**
+             * What
+             * @description What did you build?
+             */
+            what: string;
         };
         /** ResumeCreateRequest */
         ResumeCreateRequest: {
