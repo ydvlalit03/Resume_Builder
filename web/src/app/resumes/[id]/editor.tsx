@@ -8,6 +8,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { MaxBulletCharsContext } from "@/components/editor/bullets-field";
 import { SaveStatusBadge } from "@/components/editor/save-status";
+import { TemplatePicker } from "@/components/editor/template-picker";
 import {
   AchievementsSection,
   BasicsSection,
@@ -77,9 +78,14 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
     await compile.compileNow();
   };
 
+  const [templateId, setTemplateId] = useState(resume.template_id);
   const templates = useQuery({ queryKey: queryKeys.templates, queryFn: listTemplates });
-  const maxBulletChars =
-    templates.data?.find((t) => t.id === resume.template_id)?.max_bullet_chars ?? null;
+  const maxBulletChars = templates.data?.find((t) => t.id === templateId)?.max_bullet_chars ?? null;
+  const switchTemplate = (id: string) => {
+    setTemplateId(id);
+    // Same data, new design: show it now rather than after the 2 s debounce.
+    void compile.compileNow();
+  };
 
   const issuesByTab = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -110,6 +116,11 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
               status={autosave.status}
               issueCount={autosave.issues.length}
               onRetry={() => void autosave.flush()}
+            />
+            <TemplatePicker
+              resumeId={resume.id}
+              templateId={templateId}
+              onChanged={switchTemplate}
             />
           </header>
 

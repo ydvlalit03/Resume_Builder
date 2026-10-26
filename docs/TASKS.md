@@ -116,9 +116,10 @@ Legend: 🎯 = what you will learn · ✅ = done when
   ✅ Typing fast never shows an older PDF after a newer one.
   As built: each compile takes a sequence number, and only the newest may update state (the previous request is also aborted). PDFs swap inside `startTransition`, so the old one stays visible until the new one has rendered. `web/e2e/preview.spec.ts` holds the first compile response back for 4 s and checks the newer PDF stays. With the sequence check and abort removed, that test fails. Errors show the TeX log, and an over-one-page result lists the longest bullets.
 
-- [ ] **T2.5 Template picker with ATS badge (F3)**
+- [x] **T2.5 Template picker with ATS badge (F3)**
   Grid from `GET /templates`, badge Safe / Not optimised, switching calls `PATCH`.
   ✅ Switching templates re-renders the same data with no re-entry.
+  As built: a switch PATCHes only `template_id` (which does not bump the data `version`, so autosave is unaffected), recompiles at once, and updates the bullet char limit. Only `jake_ats` exists until T4.3, so `web/e2e/template-picker.spec.ts` adds a mocked second template to prove the flow. Re-check against real templates in T4.3.
 
 - [ ] **T2.6 Export button (F5)**
   ✅ Downloads the correctly named PDF.
