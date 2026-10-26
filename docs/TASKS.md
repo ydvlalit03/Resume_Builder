@@ -104,10 +104,11 @@ Legend: 🎯 = what you will learn · ✅ = done when
   ✅ Create and delete work without a page reload.
   As built: `web/e2e/resume-list.spec.ts` (Playwright, against the real stack) proves it: it sets a `window` marker, creates and deletes a resume, and checks the marker survived.
 
-- [ ] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
+- [x] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
   Tabs for every section. Add, remove, and reorder list items. Autosave with a 1 s debounce, send `version`, handle 409.
   🎯 Controlled forms, `useFieldArray`, debouncing, optimistic UI, conflict handling.
   ✅ Type, wait 1 s, reload the page, and the data is still there. Two tabs editing → the second gets a clear 409 message.
+  As built: the backend stays the only validator. The form keeps every input as text (`web/src/lib/resume-form.ts`), and a 422's `errors[].loc` is mapped back onto the field, with a count per tab and a "Not saved" status. Only one PUT is in flight at a time, so a slow save is never overtaken. Pending edits are flushed when the route hides. Covered by `web/e2e/editor-autosave.spec.ts`: reload, two-tab 409, 422 on a field, and add/reorder.
 
 - [ ] **T2.4 Live PDF preview (F2)** — HLD §7.1
   Split view, `react-pdf`, compile 2 s after the last save, Refresh button, drop out-of-order responses, show compile errors nicely.

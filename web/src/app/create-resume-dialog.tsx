@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ type FormValues = { title: string; role_label: string; template_id: string };
 export function CreateResumeDialog() {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const router = useRouter();
   const form = useForm<FormValues>({
     defaultValues: { title: "", role_label: "", template_id: "" },
   });
@@ -46,6 +48,7 @@ export function CreateResumeDialog() {
       toast.success(`Created “${created.title}”`);
       setOpen(false);
       form.reset();
+      router.push(`/resumes/${created.id}`);
     },
     onError: (error) => toast.error(errorMessage(error)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.resumes }),

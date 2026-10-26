@@ -11,14 +11,20 @@ test("create and delete a resume without a page reload (T2.2)", async ({ page })
   await page.getByLabel("Role").fill("QA Engineer");
   await page.getByRole("button", { name: "Create" }).click();
 
-  const row = page.getByRole("listitem").filter({ hasText: title });
+  // Creating opens the editor (client-side navigation); go back to the list the same way.
+  await expect(page).toHaveURL(/\/resumes\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "All resumes" }).click();
+  await expect(page).toHaveURL("/");
+
+  // Rows are the list items that link to an editor (toasts are list items too).
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: title }) });
   await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: `Delete ${title}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
 
-  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(
-    true,
-  );
+  expect(
+    await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload),
+  ).toBe(true);
 });
