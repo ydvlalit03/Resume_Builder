@@ -134,7 +134,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Ports and adapters, dependency inversion, testing code that calls paid APIs without paying.
   ✅ Unit tests use the fake. One manual smoke test hits Gemini.
 
-- [ ] **T3.2 Fact checker** — HLD §7.3
+- [x] **T3.2 Fact checker** — HLD §7.3
   Pure function `check(output_bullets, input_text) -> (fixed_bullets, violations)`. Number extraction + `[X%]` replacement. Tech lexicon with aliases.
   🎯 Writing deterministic guards around non-deterministic systems, regex, normalisation, golden tests.
   ✅ 30+ unit tests covering invented numbers, invented tech, aliases (`postgres` vs `PostgreSQL`), and numbers that are in the input (must be kept).
