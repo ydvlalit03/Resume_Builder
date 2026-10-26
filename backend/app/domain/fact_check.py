@@ -221,9 +221,14 @@ CONNECTOR = r"(?:using|with|via|in|on|through|leveraging|powered by|including)"
 ITEM = r"[^,.;]+?"
 
 
+def _word(term: str) -> str:
+    """`term` as a whole word, with the same boundaries the lexicon uses ("C" is not in "Cut")."""
+    return rf"(?<![\w.\-/@]){re.escape(term)}(?![\w+#&/]|\.\w)"
+
+
 def _remove_term(bullet: str, term: str) -> str:
     """Remove `term` and the list glue around it, keeping the sentence readable."""
-    t = re.escape(term) + r"(?:'s)?(?:-\w+)?"
+    t = _word(term) + r"(?:'s)?(?:-\w+)?"
     # (pattern, replacement), most specific first. A three-item list that loses one item
     # becomes a two-item list without the Oxford comma: "A, X, and B" -> "A and B".
     rules = [
@@ -262,7 +267,9 @@ def fix_tech(bullet: str, source: str) -> tuple[str, list[Violation]]:
         if term.text in seen:
             continue
         seen.add(term.text)
-        while re.search(re.escape(term.text), bullet):
+        for _ in range(10):  # every pass removes one occurrence; 10 is far more than enough
+            if not re.search(_word(term.text), bullet):
+                break
             bullet = _remove_term(bullet, term.text)
         violations.append(Violation("tech", term.text, "removed"))
     return bullet, violations

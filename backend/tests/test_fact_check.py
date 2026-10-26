@@ -222,6 +222,12 @@ def test_check_keeps_order_and_reports_per_bullet() -> None:
     assert {v.kind for v in report[1]} == {"number", "tech"}
 
 
+def test_removing_a_one_letter_term_leaves_other_words_alone() -> None:
+    text, found = fix_tech("Cut latency with C and Go code.", "cut latency")
+    assert text == "Cut latency code."
+    assert [v.term for v in found] == ["C", "Go"]
+
+
 def test_repeated_term_is_removed_everywhere_and_reported_once() -> None:
     bullet = "Built FAISS indexes and tuned FAISS recall for the chatbot."
     text, found = fix_tech(bullet, SOURCE)

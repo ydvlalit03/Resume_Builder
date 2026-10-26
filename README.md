@@ -91,6 +91,14 @@ pnpm dev                               # http://localhost:3000, proxies /api/* t
 
 The browser only talks to the Next server, which forwards `/api/*` to FastAPI (set `API_URL` if the API is not on `127.0.0.1:8000`). On Windows, keep `--reload` on uvicorn: without it uvicorn uses the Proactor event loop, which async psycopg cannot run on.
 
+AI bullets (M3) need a Gemini key in `backend/.env` (`GEMINI_API_KEY`, free at https://aistudio.google.com/apikey). Without it the app works and the AI endpoints answer 503. A `GITHUB_TOKEN` (read-only) lifts the GitHub limit from 60 to 5000 requests/hour and allows private repos. From `backend/`:
+
+```bash
+uv run python -m scripts.llm_smoke                                   # one real model call
+GITHUB_TOKEN=$(gh auth token) uv run python -m scripts.eval_bullets  # eval set, after every prompt change
+curl localhost:8000/api/v1/metrics/ai                                # acceptance rate (gate M3: >= 0.7)
+```
+
 API types for the frontend are generated from the backend, so a model change breaks the frontend build instead of production:
 
 ```bash
