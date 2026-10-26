@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.compiler_client import Compiler
 from app.adapters.db.repo import AIRepository, MetricRepository, ResumeRepository
+from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMClient
 from app.adapters.pdf_cache import PdfCache
 from app.db import get_session
@@ -39,6 +40,10 @@ def get_pdf_cache(request: Request) -> PdfCache:
     return cast(PdfCache, request.app.state.pdf_cache)
 
 
+def get_github(request: Request) -> GitHubClient:
+    return cast(GitHubClient, request.app.state.github)
+
+
 def get_llm(request: Request) -> LLMClient:
     return cast(LLMClient, request.app.state.llm)
 
@@ -51,6 +56,7 @@ RenderServiceDep = Annotated[RenderService, Depends(get_render_service)]
 CompilerDep = Annotated[Compiler, Depends(get_compiler)]
 PdfCacheDep = Annotated[PdfCache, Depends(get_pdf_cache)]
 LLMDep = Annotated[LLMClient, Depends(get_llm)]
+GitHubDep = Annotated[GitHubClient, Depends(get_github)]
 
 
 def get_compile_service(

@@ -144,7 +144,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Prompt engineering, structured outputs, validation and retry.
   ✅ Input "Built a RAG chatbot for sports queries using LangChain and Pathway" → 3 bullets, no numbers except `[X%]`, only LangChain/Pathway/RAG as tech.
 
-- [ ] **T3.4 GitHub context fetcher + `GET /github/context`**
+- [x] **T3.4 GitHub context fetcher + `GET /github/context`**
   README (truncated), languages, top-level dirs, last 30 commits. Token auth, cache by HEAD sha, handle 404, private repos, and rate limits.
   🎯 Consuming third-party REST APIs, rate limits, caching, graceful errors.
   ✅ Works on 3 of your own repos and returns a clear error for a missing repo.

@@ -13,6 +13,12 @@ from app.adapters.compiler_client import (
     TexCompileError,
 )
 from app.adapters.db.repo import GenerationNotFoundError, ResumeNotFoundError, StaleVersionError
+from app.adapters.github_client import (
+    GitHubRateLimitError,
+    GitHubUnavailableError,
+    InvalidRepoUrlError,
+    RepoNotFoundError,
+)
 from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
 from app.domain.resume_items import ItemNotFoundError
 from app.services.template_registry import TemplateNotFoundError
@@ -163,6 +169,63 @@ def register_error_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=status.HTTP_502_BAD_GATEWAY,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(InvalidRepoUrlError)
+    async def invalid_repo_url_handler(request: Request, exc: InvalidRepoUrlError) -> JSONResponse:
+        error = ErrorResponse(
+            type="invalid_repo_url",
+            title="Invalid GitHub URL",
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(RepoNotFoundError)
+    async def repo_not_found_handler(request: Request, exc: RepoNotFoundError) -> JSONResponse:
+        error = ErrorResponse(
+            type="repo_not_found",
+            title="GitHub Repository Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(GitHubRateLimitError)
+    async def github_rate_limit_handler(
+        request: Request, exc: GitHubRateLimitError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="github_rate_limited",
+            title="GitHub Rate Limit Reached",
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=error.model_dump(exclude_none=True),
+            headers={"Retry-After": str(exc.retry_after_s)},
+        )
+
+    @app.exception_handler(GitHubUnavailableError)
+    async def github_unavailable_handler(
+        request: Request, exc: GitHubUnavailableError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="github_unavailable",
+            title="GitHub Unavailable",
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content=error.model_dump(exclude_none=True),
         )
 

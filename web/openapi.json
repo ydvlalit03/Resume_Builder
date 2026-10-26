@@ -454,6 +454,110 @@
         "title": "FixedViolation",
         "type": "object"
       },
+      "GitHubContextResponse": {
+        "properties": {
+          "commits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Commits",
+            "type": "array"
+          },
+          "default_branch": {
+            "title": "Default Branch",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "head_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Sha"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Languages",
+            "type": "object"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "prompt_text": {
+            "title": "Prompt Text",
+            "type": "string"
+          },
+          "readme": {
+            "title": "Readme",
+            "type": "string"
+          },
+          "readme_truncated": {
+            "title": "Readme Truncated",
+            "type": "boolean"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "top_level": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Top Level",
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo",
+          "url",
+          "private",
+          "default_branch",
+          "head_sha",
+          "description",
+          "topics",
+          "languages",
+          "top_level",
+          "commits",
+          "readme",
+          "readme_truncated",
+          "prompt_text"
+        ],
+        "title": "GitHubContextResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1423,6 +1527,73 @@
         "summary": "Generate Bullets",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/v1/github/context": {
+      "get": {
+        "description": "Debug view of a repo's context. `prompt_text` is the exact block sent to the model.",
+        "operationId": "github_context_api_v1_github_context_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "examples": [
+                "https://github.com/owner/repo"
+              ],
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubContextResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Repo not found, or private without access"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not a GitHub repository URL"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub rate limit reached or unavailable"
+          }
+        },
+        "summary": "Github Context",
+        "tags": [
+          "github"
         ]
       }
     },

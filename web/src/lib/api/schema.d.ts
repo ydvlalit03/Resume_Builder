@@ -27,6 +27,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/github/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Context
+         * @description Debug view of a repo's context. `prompt_text` is the exact block sent to the model.
+         */
+        get: operations["github_context_api_v1_github_context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -395,6 +415,39 @@ export interface components {
             /** Term */
             term: string;
         };
+        /** GitHubContextResponse */
+        GitHubContextResponse: {
+            /** Commits */
+            commits: string[];
+            /** Default Branch */
+            default_branch: string;
+            /** Description */
+            description: string | null;
+            /** Head Sha */
+            head_sha: string | null;
+            /** Languages */
+            languages: {
+                [key: string]: number;
+            };
+            /** Owner */
+            owner: string;
+            /** Private */
+            private: boolean;
+            /** Prompt Text */
+            prompt_text: string;
+            /** Readme */
+            readme: string;
+            /** Readme Truncated */
+            readme_truncated: boolean;
+            /** Repo */
+            repo: string;
+            /** Top Level */
+            top_level: string[];
+            /** Topics */
+            topics: string[];
+            /** Url */
+            url: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -761,6 +814,55 @@ export interface operations {
                 };
             };
             /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    github_context_api_v1_github_context_get: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubContextResponse"];
+                };
+            };
+            /** @description Repo not found, or private without access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a GitHub repository URL */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description GitHub rate limit reached or unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
