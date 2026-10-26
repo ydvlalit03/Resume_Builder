@@ -19,6 +19,8 @@ import {
   SkillsSection,
 } from "@/components/editor/sections";
 import { useAutosave } from "@/components/editor/use-autosave";
+import { PdfPreview } from "@/components/preview/pdf-preview";
+import { useCompile } from "@/components/preview/use-compile";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +69,13 @@ export function Editor({ id }: { id: string }) {
 function EditorForm({ resume }: { resume: ResumeResponse }) {
   const form = useForm<ResumeForm>({ defaultValues: toForm(resume.data) });
   const [tab, setTab] = useState<string>("basics");
-  const autosave = useAutosave({ resume, form });
+  const compile = useCompile(resume.id);
+  // Recompile 2 s after each successful save (HLD §9), never on unsaved or invalid input.
+  const autosave = useAutosave({ resume, form, onSaved: compile.schedule });
+  const refresh = async () => {
+    await autosave.flush();
+    await compile.compileNow();
+  };
 
   const templates = useQuery({ queryKey: queryKeys.templates, queryFn: listTemplates });
   const maxBulletChars =
@@ -167,8 +175,13 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
               </Tabs>
             </div>
 
-            <aside className="hidden min-h-0 bg-muted/40 lg:flex">
-              <p className="m-auto text-sm text-muted-foreground">PDF preview (T2.4)</p>
+            <aside className="hidden min-h-0 flex-col bg-muted/40 lg:flex">
+              <PdfPreview
+                result={compile.result}
+                error={compile.error}
+                compiling={compile.compiling}
+                onRefresh={() => void refresh()}
+              />
             </aside>
           </div>
         </div>

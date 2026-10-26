@@ -110,10 +110,11 @@ Legend: 🎯 = what you will learn · ✅ = done when
   ✅ Type, wait 1 s, reload the page, and the data is still there. Two tabs editing → the second gets a clear 409 message.
   As built: the backend stays the only validator. The form keeps every input as text (`web/src/lib/resume-form.ts`), and a 422's `errors[].loc` is mapped back onto the field, with a count per tab and a "Not saved" status. Only one PUT is in flight at a time, so a slow save is never overtaken. Pending edits are flushed when the route hides. Covered by `web/e2e/editor-autosave.spec.ts`: reload, two-tab 409, 422 on a field, and add/reorder.
 
-- [ ] **T2.4 Live PDF preview (F2)** — HLD §7.1
+- [x] **T2.4 Live PDF preview (F2)** — HLD §7.1
   Split view, `react-pdf`, compile 2 s after the last save, Refresh button, drop out-of-order responses, show compile errors nicely.
   🎯 Race conditions in UIs, `AbortController`, rendering PDFs in the browser.
   ✅ Typing fast never shows an older PDF after a newer one.
+  As built: each compile takes a sequence number, and only the newest may update state (the previous request is also aborted). PDFs swap inside `startTransition`, so the old one stays visible until the new one has rendered. `web/e2e/preview.spec.ts` holds the first compile response back for 4 s and checks the newer PDF stays. With the sequence check and abort removed, that test fails. Errors show the TeX log, and an over-one-page result lists the longest bullets.
 
 - [ ] **T2.5 Template picker with ATS badge (F3)**
   Grid from `GET /templates`, badge Safe / Not optimised, switching calls `PATCH`.
