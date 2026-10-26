@@ -37,6 +37,8 @@ _URL_ESCAPE_MAP: dict[str, str] = {
     "}": "%7D",
     "\\": "%5C",
     " ": "%20",
+    # TeX reads ^^5c as \, ^^7b as { and so on, so a raw ^ lets a URL inject commands.
+    "^": "%5E",
 }
 
 _URL_ESCAPE_REGEX = re.compile("|".join(re.escape(key) for key in _URL_ESCAPE_MAP))
@@ -56,7 +58,7 @@ def latex_escape(value: Any) -> str:
 def latex_url(value: Any) -> str:
     """Escape a URL for use inside \\href{url}{...} or \\url{url}.
 
-    In hyperref, characters like _, &, ~, ^ are accepted literally, but %, #, {, }, \\,
+    In hyperref, characters like _, &, ~ are accepted literally, but %, #, {, }, \\, ^
     and spaces must be escaped to prevent terminating macros or starting TeX comments.
     """
     if value is None:

@@ -112,6 +112,11 @@ def test_latex_url_escaping() -> None:
     url_tricky = "https://example.com/path with spaces/{id}"
     assert latex_url(url_tricky) == "https://example.com/path%20with%20spaces/%7Bid%7D"
 
+    # ^^5c is \ to TeX, so ^ must never reach \href raw
+    url_caret = "https://e.com/^^7d^^5cinput^^7b/etc/passwd^^7d"
+    assert "^" not in latex_url(url_caret)
+    assert latex_url(url_caret) == "https://e.com/%5E%5E7d%5E%5E5cinput%5E%5E7b/etc/passwd%5E%5E7d"
+
 
 # Hypothesis Property-Based Testing
 @given(st.text())
