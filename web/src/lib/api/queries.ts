@@ -1,0 +1,40 @@
+/** Query keys and query/mutation functions, one place per resource. */
+import { api, unwrap, type Schemas } from "./client";
+
+export const queryKeys = {
+  resumes: ["resumes"] as const,
+  resume: (id: string) => ["resumes", id] as const,
+  templates: ["templates"] as const,
+};
+
+export function listResumes() {
+  return unwrap(api.GET("/api/v1/resumes"));
+}
+
+export function getResume(id: string) {
+  return unwrap(api.GET("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } } }));
+}
+
+export function createResume(body: Schemas["ResumeCreateRequest"]) {
+  return unwrap(api.POST("/api/v1/resumes", { body }));
+}
+
+export function deleteResume(id: string) {
+  return unwrap(api.DELETE("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } } }));
+}
+
+export function listTemplates() {
+  return unwrap(api.GET("/api/v1/templates"));
+}
+
+export function saveResumeData(id: string, body: Schemas["ResumeDataUpdateRequest"]) {
+  return unwrap(
+    api.PUT("/api/v1/resumes/{resume_id}/data", { params: { path: { resume_id: id } }, body }),
+  );
+}
+
+export function updateResumeMeta(id: string, body: Schemas["ResumeMetadataUpdateRequest"]) {
+  return unwrap(
+    api.PATCH("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } }, body }),
+  );
+}

@@ -2,7 +2,7 @@
 
 A resume builder for Indian tech freshers. You fill in your data once and get one-page, ATS-safe LaTeX resumes. AI writes your project bullets, and later versions will tailor the resume to each job.
 
-> **Status:** M1 (backend) done. The API stores resumes, renders them with an ATS-safe LaTeX template, compiles them in a sandboxed Tectonic container and exports `Name_Role_Resume.pdf`. No UI yet (M2). See [docs/TASKS.md](docs/TASKS.md) for progress.
+> **Status:** M1 (backend) and M2 (frontend) done. The web app lists resume versions, edits every section with autosave, shows a live PDF preview, switches templates and exports `Name_Role_Resume.pdf`. AI bullets are next (M3). See [docs/TASKS.md](docs/TASKS.md) for progress.
 
 ## Why
 
@@ -65,7 +65,7 @@ docs/       HLD, task plan, decision records
 
 ## Getting started
 
-Prerequisites: Docker, and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
+Prerequisites: Docker, [uv](https://docs.astral.sh/uv/) (`brew install uv`), and Node 24 with pnpm (`corepack enable pnpm`).
 
 ```bash
 # 1. Start Postgres and the sandboxed compiler (+ a localhost-only dev proxy to it)
@@ -82,7 +82,23 @@ uv run uvicorn app.main:app --reload --no-access-log
 curl localhost:8000/api/v1/health      # {"status":"ok","db":"ok","compiler":"ok"}
 open http://localhost:8000/docs        # Swagger UI: create a resume, then
                                        # POST /resumes/{id}/compile, GET /resumes/{id}/export
+
+# 4. Frontend (another terminal)
+cd web
+pnpm install
+pnpm dev                               # http://localhost:3000, proxies /api/* to :8000
 ```
+
+The browser only talks to the Next server, which forwards `/api/*` to FastAPI (set `API_URL` if the API is not on `127.0.0.1:8000`). On Windows, keep `--reload` on uvicorn: without it uvicorn uses the Proactor event loop, which async psycopg cannot run on.
+
+API types for the frontend are generated from the backend, so a model change breaks the frontend build instead of production:
+
+```bash
+cd backend && uv run python -m scripts.export_openapi   # writes web/openapi.json
+cd web && pnpm gen:api                                  # writes src/lib/api/schema.d.ts
+```
+
+Frontend checks (from `web/`): `pnpm lint && pnpm format:check && pnpm typecheck && pnpm build`. End-to-end tests run against the real stack (db, compiler, API running): `pnpm exec playwright install chromium` once, then `pnpm e2e`.
 
 Tests and checks (from `backend/`):
 

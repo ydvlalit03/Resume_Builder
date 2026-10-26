@@ -1,0 +1,6 @@
+# Generated or vendored: regenerate instead of formatting.
+src/lib/api/schema.d.ts
+src/components/ui/
+openapi.json
+pnpm-lock.yaml
+.next/

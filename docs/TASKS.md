@@ -92,32 +92,38 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M2 — Frontend foundations (week 2, overlaps M1)
 
-- [ ] **T2.1 Next.js setup + typed API client**
+- [x] **T2.1 Next.js setup + typed API client**
   Next.js (App Router, TS), Tailwind, shadcn/ui, TanStack Query. Generate types with `openapi-typescript` from `/openapi.json`. Add to CI.
   🎯 React fundamentals, server vs client components, contract-first frontend/backend integration.
   ✅ A page lists resumes from the real API with full type safety.
+  As built: `backend/scripts/export_openapi.py` writes `web/openapi.json` (a backend test fails if it is stale), and `pnpm gen:api` turns that into `web/src/lib/api/schema.d.ts` (CI fails if it is stale). Next rewrites `/api/*` to FastAPI, so the browser stays same-origin and needs no CORS, as behind Caddy in production.
 
-- [ ] **T2.2 Resume list page (`/`)**
+- [x] **T2.2 Resume list page (`/`)**
   List, create, delete.
   🎯 Queries vs mutations, cache invalidation, loading and error states.
   ✅ Create and delete work without a page reload.
+  As built: `web/e2e/resume-list.spec.ts` (Playwright, against the real stack) proves it: it sets a `window` marker, creates and deletes a resume, and checks the marker survived.
 
-- [ ] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
+- [x] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
   Tabs for every section. Add, remove, and reorder list items. Autosave with a 1 s debounce, send `version`, handle 409.
   🎯 Controlled forms, `useFieldArray`, debouncing, optimistic UI, conflict handling.
   ✅ Type, wait 1 s, reload the page, and the data is still there. Two tabs editing → the second gets a clear 409 message.
+  As built: the backend stays the only validator. The form keeps every input as text (`web/src/lib/resume-form.ts`), and a 422's `errors[].loc` is mapped back onto the field, with a count per tab and a "Not saved" status. Only one PUT is in flight at a time, so a slow save is never overtaken. Pending edits are flushed when the route hides. Covered by `web/e2e/editor-autosave.spec.ts`: reload, two-tab 409, 422 on a field, and add/reorder.
 
-- [ ] **T2.4 Live PDF preview (F2)** — HLD §7.1
+- [x] **T2.4 Live PDF preview (F2)** — HLD §7.1
   Split view, `react-pdf`, compile 2 s after the last save, Refresh button, drop out-of-order responses, show compile errors nicely.
   🎯 Race conditions in UIs, `AbortController`, rendering PDFs in the browser.
   ✅ Typing fast never shows an older PDF after a newer one.
+  As built: each compile takes a sequence number, and only the newest may update state (the previous request is also aborted). PDFs swap inside `startTransition`, so the old one stays visible until the new one has rendered. `web/e2e/preview.spec.ts` holds the first compile response back for 4 s and checks the newer PDF stays. With the sequence check and abort removed, that test fails. Errors show the TeX log, and an over-one-page result lists the longest bullets.
 
-- [ ] **T2.5 Template picker with ATS badge (F3)**
+- [x] **T2.5 Template picker with ATS badge (F3)**
   Grid from `GET /templates`, badge Safe / Not optimised, switching calls `PATCH`.
   ✅ Switching templates re-renders the same data with no re-entry.
+  As built: a switch PATCHes only `template_id` (which does not bump the data `version`, so autosave is unaffected), recompiles at once, and updates the bullet char limit. Only `jake_ats` exists until T4.3, so `web/e2e/template-picker.spec.ts` adds a mocked second template to prove the flow. Re-check against real templates in T4.3.
 
-- [ ] **T2.6 Export button (F5)**
+- [x] **T2.6 Export button (F5)**
   ✅ Downloads the correctly named PDF.
+  As built: Export first awaits any pending or in-flight save, so the file matches the screen. It then fetches `/export` rather than navigating, so a failed compile shows a toast. The filename comes from `Content-Disposition`, with `filename*` (UTF-8) preferred. `web/e2e/export.spec.ts` checks the name `Lalit_Yadav_ML_Engineer_Resume.pdf`, one page, text extracted with pdf.js, an edit exported before autosave fired, and a 504.
 
 ---
 
