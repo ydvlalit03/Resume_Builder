@@ -13,6 +13,7 @@ from app.adapters.compiler_client import (
     TexCompileError,
 )
 from app.adapters.db.repo import ResumeNotFoundError, StaleVersionError
+from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
 from app.services.template_registry import TemplateNotFoundError
 
 
@@ -105,6 +106,35 @@ def register_error_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content=error.model_dump(exclude_none=True),
             headers={"Retry-After": "2"},
+        )
+
+    @app.exception_handler(LLMUnavailableError)
+    async def llm_unavailable_handler(request: Request, exc: LLMUnavailableError) -> JSONResponse:
+        error = ErrorResponse(
+            type="ai_unavailable",
+            title="AI Unavailable",
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=error.model_dump(exclude_none=True),
+            headers={"Retry-After": "10"},
+        )
+
+    @app.exception_handler(LLMBadOutputError)
+    async def llm_bad_output_handler(request: Request, exc: LLMBadOutputError) -> JSONResponse:
+        # The model answered with something unusable even after a re-prompt. Trying
+        # again usually works, so this is a 502 (bad upstream answer), not a 500.
+        error = ErrorResponse(
+            type="ai_bad_output",
+            title="AI Returned an Unusable Answer",
+            status=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            content=error.model_dump(exclude_none=True),
         )
 
     @app.exception_handler(StaleVersionError)

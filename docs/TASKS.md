@@ -129,7 +129,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M3 — AI bullets (weeks 3–4)
 
-- [ ] **T3.1 LLM adapter** — HLD §7.3
+- [x] **T3.1 LLM adapter** — HLD §7.3
   `LLMClient` interface, `GeminiClient` (structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
   🎯 Ports and adapters, dependency inversion, testing code that calls paid APIs without paying.
   ✅ Unit tests use the fake. One manual smoke test hits Gemini.

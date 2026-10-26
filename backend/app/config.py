@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +23,16 @@ class Settings(BaseSettings):
     compiler_timeout_s: float = 15.0
     # Content-addressed PDF cache (HLD §6.2, §12). A Docker volume in production.
     pdf_cache_dir: Path = Path("var/pdf-cache")
+
+    # LLM (HLD §7.3). Without a key the app runs and AI endpoints answer 503.
+    gemini_api_key: SecretStr | None = None
+    llm_model: str = "gemini-2.5-flash"
+    llm_timeout_s: float = 30.0
+    # Hard cap on model calls per UTC day, across all users (T3.7). Protects the bill.
+    ai_daily_call_cap: int = 200
+
+    # GitHub REST API (T3.4). Optional: unauthenticated is 60 req/hr and public repos only.
+    github_token: SecretStr | None = None
 
 
 @lru_cache

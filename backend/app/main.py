@@ -7,6 +7,7 @@ import httpx2
 from fastapi import FastAPI
 
 from app.adapters.compiler_client import HttpCompilerClient
+from app.adapters.llm_client import GEMINI_BASE_URL, GeminiClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
 from app.api import compile as compile_api
 from app.api import health, resumes, templates
@@ -34,8 +35,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.compiler = HttpCompilerClient(compiler_http)
         app.state.pdf_cache = PdfCache(settings.pdf_cache_dir)
+        llm_http = httpx2.AsyncClient(base_url=GEMINI_BASE_URL, timeout=settings.llm_timeout_s)
+        app.state.llm = build_llm_client(settings, llm_http)
         yield
         # Shutdown: close pooled connections cleanly.
+        await llm_http.aclose()
         await compiler_http.aclose()
         await app.state.engine.dispose()
 
@@ -48,6 +52,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(templates.router, prefix=API_PREFIX)
     app.include_router(compile_api.router, prefix=API_PREFIX)
     return app
+
+
+def build_llm_client(settings: Settings, http: httpx2.AsyncClient) -> LLMClient:
+    if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+        return UnconfiguredLLMClient()
+    return GeminiClient(http, settings.gemini_api_key.get_secret_value(), settings.llm_model)
 
 
 app = create_app()
