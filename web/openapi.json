@@ -1499,6 +1499,74 @@
         "title": "TextInput",
         "type": "object"
       },
+      "TransformRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "regenerate",
+              "shorter",
+              "more_technical"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "bullet_text": {
+            "maxLength": 400,
+            "minLength": 10,
+            "title": "Bullet Text",
+            "type": "string"
+          },
+          "generation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The generation the bullet came from, so the same facts are used",
+            "title": "Generation Id"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "item_id",
+          "bullet_text",
+          "action"
+        ],
+        "title": "TransformRequest",
+        "type": "object"
+      },
+      "TransformResponse": {
+        "properties": {
+          "bullet": {
+            "$ref": "#/components/schemas/BulletProposal"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullet"
+        ],
+        "title": "TransformResponse",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1614,6 +1682,78 @@
           }
         },
         "summary": "Generate Bullets",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/bullets/transform": {
+      "post": {
+        "description": "Rewrite one bullet: `regenerate` (a different one), `shorter`, or `more_technical`.\n\nThe result goes through the same fact check as `/ai/bullets`. `shorter` always returns\nfewer characters than `bullet_text`, or a 502 if the model could not manage it.",
+        "operationId": "transform_bullet_api_v1_ai_bullets_transform_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Transform Bullet",
         "tags": [
           "ai"
         ]

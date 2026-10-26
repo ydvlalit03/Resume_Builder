@@ -7,12 +7,12 @@ user accepts through the normal `PUT /resumes/{id}/data` (one write path, HLD §
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 
 from app.adapters.db.models import Resume
-from app.adapters.db.repo import AIRepository
+from app.adapters.db.repo import AIRepository, GenerationNotFoundError
 from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMBadOutputError, LLMClient, LLMResult
 from app.domain.ai_inputs import BulletInput, GitHubInput
@@ -31,7 +31,10 @@ from app.services.template_registry import TemplateRegistry
 log = structlog.get_logger()
 
 BULLETS_PROMPT = "bullets_v1"
+TRANSFORM_PROMPT = "transform_v1"
 BULLET_COUNT = 3
+
+TransformAction = Literal["regenerate", "shorter", "more_technical"]
 
 # Extra rule for one bullet; returns a message for the model, or None if the bullet is fine.
 ExtraCheck = Callable[[str], str | None]
@@ -134,7 +137,13 @@ class AIService:
             resume_id=resume.id,
             kind="bullets",
             input_type=spec.type,
-            input={"item_id": item_id, "item": asdict(item), **spec.model_dump(), **input_extra},
+            input={
+                "item_id": item_id,
+                "item": asdict(item),
+                **spec.model_dump(),
+                **input_extra,
+                "facts": facts,  # what transforms of these bullets are checked against
+            },
             output={"attempts": result.raw_outputs, "bullets": [b.text for b in result.bullets]},
             factcheck=_factcheck_record(result),
             prompt_version=prompt.version,
@@ -149,6 +158,68 @@ class AIService:
         )
         return Generation(generation.id, result.bullets)
 
+    async def transform(
+        self,
+        resume: Resume,
+        item_id: str,
+        bullet_text: str,
+        action: TransformAction,
+        generation_id: uuid.UUID | None = None,
+    ) -> Generation:
+        """One rewritten bullet (T3.6), checked against the same facts as the original.
+
+        `shorter` always returns fewer characters than `bullet_text`, or fails with 502.
+        """
+        data = ResumeData.model_validate(resume.data)
+        item = find_item(data, item_id)
+        facts = ""
+        if generation_id is not None:
+            parent = await self._repo.get_generation(generation_id)
+            if parent.resume_id != resume.id:
+                raise GenerationNotFoundError(f"AI generation {generation_id} not found")
+            facts = str(parent.input.get("facts", ""))
+
+        max_chars = self._registry.get(resume.template_id).max_bullet_chars
+        limit = min(max_chars, len(bullet_text) - 1) if action == "shorter" else max_chars
+        prompt = load_prompt(TRANSFORM_PROMPT)
+        user = prompt.render(
+            "user", action=action, item=item, bullet=bullet_text, facts=facts, max_chars=limit
+        )
+
+        usage = _Usage()
+        result = await self._generate_checked(
+            prompt,
+            user,
+            usage,
+            count=1,
+            source="\n".join([_source(item, facts), bullet_text]),
+            max_chars=max_chars,
+            extra_check=_transform_check(action, bullet_text),
+        )
+        bullet = result.bullets[0]
+        if action == "shorter" and len(bullet.text) >= len(bullet_text):
+            raise LLMBadOutputError(
+                "The model could not make this bullet shorter. Try again or edit it by hand."
+            )
+        generation = await self._repo.create_generation(
+            resume_id=resume.id,
+            kind="transform",
+            input_type=action,
+            input={
+                "item_id": item_id,
+                "item": asdict(item),
+                "parent_generation_id": str(generation_id) if generation_id else None,
+                "bullet_text": bullet_text,
+                "facts": facts,
+            },
+            output={"attempts": result.raw_outputs, "bullets": [bullet.text]},
+            factcheck=_factcheck_record(result),
+            prompt_version=prompt.version,
+            **usage.totals(),
+        )
+        log.info("ai_bullet_transformed", generation_id=str(generation.id), action=action)
+        return Generation(generation.id, [bullet])
+
     async def _facts(self, spec: BulletInput) -> tuple[str, str, dict[str, Any]]:
         """(facts for the model and the fact checker, how to label them, extra to store)."""
         if isinstance(spec, GitHubInput):
@@ -156,11 +227,7 @@ class AIService:
             facts = context.as_text()
             if spec.notes:
                 facts += f"\n\nThe user adds: {spec.notes}"
-            extra = {
-                "repo": f"{context.owner}/{context.repo}",
-                "head_sha": context.head_sha,
-                "context": facts,
-            }
+            extra = {"repo": f"{context.owner}/{context.repo}", "head_sha": context.head_sha}
             return facts, "What the user's GitHub repository shows", extra
         return spec.facts(), "What the user told us", {}
 
@@ -220,6 +287,24 @@ class AIService:
             for text, violations in zip(fixed, report, strict=True)
         ]
         return _Checked(checked, raw_outputs, retry_reasons)
+
+
+def _transform_check(action: TransformAction, original: str) -> ExtraCheck:
+    def check_bullet(bullet: str) -> str | None:
+        if action == "shorter" and len(bullet) >= len(original):
+            return (
+                f"it is {len(bullet)} characters; it must be shorter than the original "
+                f"({len(original)} characters)."
+            )
+        if action == "regenerate" and _normalise(bullet) == _normalise(original):
+            return "it repeats the original bullet; write a different one."
+        return None
+
+    return check_bullet
+
+
+def _normalise(text: str) -> str:
+    return " ".join(text.lower().split()).rstrip(".")
 
 
 def _source(item: ResumeItem, facts: str) -> str:

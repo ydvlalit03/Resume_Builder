@@ -27,6 +27,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/bullets/transform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transform Bullet
+         * @description Rewrite one bullet: `regenerate` (a different one), `shorter`, or `more_technical`.
+         *
+         *     The result goes through the same fact check as `/ai/bullets`. `shorter` always returns
+         *     fewer characters than `bullet_text`, or a 502 if the model could not manage it.
+         */
+        post: operations["transform_bullet_api_v1_ai_bullets_transform_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github/context": {
         parameters: {
             query?: never;
@@ -794,6 +817,37 @@ export interface components {
              */
             type: "text";
         };
+        /** TransformRequest */
+        TransformRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "regenerate" | "shorter" | "more_technical";
+            /** Bullet Text */
+            bullet_text: string;
+            /**
+             * Generation Id
+             * @description The generation the bullet came from, so the same facts are used
+             */
+            generation_id?: string | null;
+            /** Item Id */
+            item_id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** TransformResponse */
+        TransformResponse: {
+            bullet: components["schemas"]["BulletProposal"];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -836,6 +890,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulletsResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transform_bullet_api_v1_ai_bullets_transform_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransformRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResponse"];
                 };
             };
             /** @description Resume or item not found */

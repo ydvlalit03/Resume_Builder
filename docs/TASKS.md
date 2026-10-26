@@ -153,7 +153,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   Extend `/ai/bullets` to `type: "github"` and `type: "qa"`.
   ✅ Bullets from a repo URL mention only tech present in the repo.
 
-- [ ] **T3.6 Per-bullet transforms**
+- [x] **T3.6 Per-bullet transforms**
   `POST /ai/bullets/transform` for regenerate / shorter / more_technical. Same fact check.
   ✅ "Shorter" always returns fewer characters.
 

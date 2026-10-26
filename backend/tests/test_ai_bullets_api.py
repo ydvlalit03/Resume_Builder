@@ -313,7 +313,7 @@ def test_github_notes_count_as_facts(
     assert row.input_type == "github"
     assert row.input["repo"] == "lalit/sports-bot"
     assert row.input["head_sha"] == "a" * 40
-    assert "The user adds: 300 fans" in row.input["context"]
+    assert "The user adds: 300 fans" in row.input["facts"]
 
 
 def test_github_missing_repo_is_404_and_costs_no_model_call(
