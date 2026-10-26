@@ -121,8 +121,9 @@ Legend: 🎯 = what you will learn · ✅ = done when
   ✅ Switching templates re-renders the same data with no re-entry.
   As built: a switch PATCHes only `template_id` (which does not bump the data `version`, so autosave is unaffected), recompiles at once, and updates the bullet char limit. Only `jake_ats` exists until T4.3, so `web/e2e/template-picker.spec.ts` adds a mocked second template to prove the flow. Re-check against real templates in T4.3.
 
-- [ ] **T2.6 Export button (F5)**
+- [x] **T2.6 Export button (F5)**
   ✅ Downloads the correctly named PDF.
+  As built: Export first awaits any pending or in-flight save, so the file matches the screen. It then fetches `/export` rather than navigating, so a failed compile shows a toast. The filename comes from `Content-Disposition`, with `filename*` (UTF-8) preferred. `web/e2e/export.spec.ts` checks the name `Lalit_Yadav_ML_Engineer_Resume.pdf`, one page, text extracted with pdf.js, an edit exported before autosave fired, and a 504.
 
 ---
 

@@ -4,8 +4,8 @@
  * Autosave for the resume editor (F1, HLD §6 "optimistic locking for autosave", §9).
  *
  * - Saves 1 s after the last change, sending the `version` it last saw.
- * - One PUT in flight at a time. Changes made meanwhile are saved right after it returns,
- *   so a slow save can never be overtaken by an older one.
+ * - One PUT in flight at a time. A save due meanwhile waits for it, so a slow save can
+ *   never be overtaken by an older one. `flush()` resolves once the save lands.
  * - 409: someone else (another tab) saved first. Autosave stops; the user reloads.
  * - 422: the backend's field errors are put on the form fields; the next change retries.
  * - Leaving the page (or the route going hidden) flushes a pending save.
@@ -49,22 +49,21 @@ export function useAutosave({
   // What the server holds, as we would send it. Equal payloads are never re-sent.
   const savedJsonRef = useRef(JSON.stringify(toApi(toForm(resume.data))));
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlightRef = useRef(false);
-  const queuedRef = useRef(false);
+  // The PUT in flight, if any. Resolves to whether it saved.
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
   const conflictRef = useRef(false);
   const onSavedRef = useRef(onSaved);
   useEffect(() => {
     onSavedRef.current = onSaved;
   });
 
-  const flush = useCallback(async () => {
+  /** Save the current form now. Resolves to true once the server holds exactly it. */
+  const flush = useCallback(async (): Promise<boolean> => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
-    if (conflictRef.current) return;
-    if (inFlightRef.current) {
-      queuedRef.current = true;
-      return;
-    }
+    // Wait out a save in flight, then compare against what it stored.
+    while (inFlightRef.current) await inFlightRef.current;
+    if (conflictRef.current) return false;
 
     const data = toApi(form.getValues());
     const json = JSON.stringify(data);
@@ -73,44 +72,46 @@ export function useAutosave({
       form.clearErrors();
       setIssues([]);
       setStatus("saved");
-      return;
+      return true;
     }
 
-    inFlightRef.current = true;
     setStatus("saving");
-    try {
-      const saved = await saveResumeData(resume.id, { version: versionRef.current, data });
-      versionRef.current = saved.version;
-      savedJsonRef.current = json;
-      form.clearErrors();
-      setIssues([]);
-      setErrorText(null);
-      queryClient.setQueryData(queryKeys.resume(resume.id), saved);
-      setStatus("saved");
-      onSavedRef.current?.(saved);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        conflictRef.current = true;
-        setStatus("conflict");
-      } else if (error instanceof ApiError && error.status === 422) {
-        const found = issuesFrom(error);
+    const request = (async () => {
+      try {
+        const saved = await saveResumeData(resume.id, { version: versionRef.current, data });
+        versionRef.current = saved.version;
+        savedJsonRef.current = json;
         form.clearErrors();
-        for (const issue of found) {
-          form.setError(issue.field as never, { type: "server", message: issue.message });
+        setIssues([]);
+        setErrorText(null);
+        queryClient.setQueryData(queryKeys.resume(resume.id), saved);
+        setStatus("saved");
+        onSavedRef.current?.(saved);
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          conflictRef.current = true;
+          setStatus("conflict");
+        } else if (error instanceof ApiError && error.status === 422) {
+          const found = issuesFrom(error);
+          form.clearErrors();
+          for (const issue of found) {
+            form.setError(issue.field as never, { type: "server", message: issue.message });
+          }
+          setIssues(found);
+          setStatus("invalid");
+        } else {
+          setErrorText(errorMessage(error));
+          setStatus("error");
         }
-        setIssues(found);
-        setStatus("invalid");
-      } else {
-        setErrorText(errorMessage(error));
-        setStatus("error");
+        return false;
+      } finally {
+        inFlightRef.current = null;
       }
-    } finally {
-      inFlightRef.current = false;
-      if (queuedRef.current) {
-        queuedRef.current = false;
-        void flush();
-      }
-    }
+    })();
+    inFlightRef.current = request;
+    // Edits typed meanwhile restarted the debounce timer, which saves them next.
+    return request;
   }, [form, queryClient, resume.id]);
 
   // Every change (re)starts the debounce timer.

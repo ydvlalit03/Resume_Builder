@@ -7,6 +7,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: false,
+  // The sandboxed compiler runs at most 2 compiles on 1 CPU (docker-compose.yml). More
+  // parallel browsers queue compiles past the 10 s limit and the tests flake with 504s.
+  workers: 2,
   retries: 0,
   reporter: "list",
   use: {

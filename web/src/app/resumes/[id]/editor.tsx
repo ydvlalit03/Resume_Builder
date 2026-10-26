@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { MaxBulletCharsContext } from "@/components/editor/bullets-field";
+import { ExportButton } from "@/components/editor/export-button";
 import { SaveStatusBadge } from "@/components/editor/save-status";
 import { TemplatePicker } from "@/components/editor/template-picker";
 import {
@@ -122,6 +123,7 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
               templateId={templateId}
               onChanged={switchTemplate}
             />
+            <ExportButton resumeId={resume.id} beforeExport={autosave.flush} />
           </header>
 
           <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
