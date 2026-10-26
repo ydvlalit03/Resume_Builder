@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
+import { AiEditorContext } from "@/components/editor/ai-panel";
 import { MaxBulletCharsContext } from "@/components/editor/bullets-field";
 import { ExportButton } from "@/components/editor/export-button";
 import { SaveStatusBadge } from "@/components/editor/save-status";
@@ -88,6 +89,11 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
     void compile.compileNow();
   };
 
+  const ai = useMemo(
+    () => ({ resumeId: resume.id, flush: autosave.flush }),
+    [resume.id, autosave.flush],
+  );
+
   const issuesByTab = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const issue of autosave.issues) {
@@ -99,106 +105,108 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
 
   return (
     <FormProvider {...form}>
-      <MaxBulletCharsContext value={maxBulletChars}>
-        <div className="flex h-dvh flex-col">
-          <header className="flex items-center gap-3 border-b px-4 py-2">
-            <Link
-              href="/"
-              aria-label="All resumes"
-              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-            >
-              <ArrowLeftIcon />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-sm font-semibold">{resume.title}</h1>
-              <p className="truncate text-xs text-muted-foreground">{resume.role_label}</p>
-            </div>
-            <SaveStatusBadge
-              status={autosave.status}
-              issueCount={autosave.issues.length}
-              onRetry={() => void autosave.flush()}
-            />
-            <TemplatePicker
-              resumeId={resume.id}
-              templateId={templateId}
-              onChanged={switchTemplate}
-            />
-            <ExportButton resumeId={resume.id} beforeExport={autosave.flush} />
-          </header>
-
-          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
-            <div className="min-h-0 overflow-y-auto border-r p-4">
-              {autosave.status === "conflict" && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertTitle>This resume was changed in another tab or window</AlertTitle>
-                  <AlertDescription className="flex flex-col items-start gap-2">
-                    Your latest edits here were not saved. Reload to continue from the saved
-                    version.
-                    <Button size="sm" variant="outline" onClick={() => void autosave.reload()}>
-                      Reload latest
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
-              {autosave.status === "error" && autosave.errorText && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertTitle>Could not save</AlertTitle>
-                  <AlertDescription>{autosave.errorText}</AlertDescription>
-                </Alert>
-              )}
-              {autosave.issues.length > 0 && (
-                <Alert className="mb-4">
-                  <AlertTitle>Fix these to save</AlertTitle>
-                  <AlertDescription>
-                    <ul className="list-disc pl-4">
-                      {autosave.issues.map((issue) => (
-                        <li key={`${issue.field}:${issue.message}`}>
-                          <button
-                            type="button"
-                            className="text-left underline-offset-2 hover:underline"
-                            onClick={() => setTab(tabForField(issue.field))}
-                          >
-                            {issue.label}: {issue.message}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
-                <TabsList className="h-auto flex-wrap">
-                  {TABS.map((t) => (
-                    <TabsTrigger key={t.value} value={t.value}>
-                      {t.label}
-                      {issuesByTab[t.value] ? (
-                        <span className="rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-white">
-                          {issuesByTab[t.value]}
-                        </span>
-                      ) : null}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-                {TABS.map(({ value, Section }) => (
-                  <TabsContent key={value} value={value} className="pt-4">
-                    <Section />
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </div>
-
-            <aside className="hidden min-h-0 flex-col bg-muted/40 lg:flex">
-              <PdfPreview
-                result={compile.result}
-                error={compile.error}
-                compiling={compile.compiling}
-                onRefresh={() => void refresh()}
+      <AiEditorContext value={ai}>
+        <MaxBulletCharsContext value={maxBulletChars}>
+          <div className="flex h-dvh flex-col">
+            <header className="flex items-center gap-3 border-b px-4 py-2">
+              <Link
+                href="/"
+                aria-label="All resumes"
+                className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+              >
+                <ArrowLeftIcon />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-sm font-semibold">{resume.title}</h1>
+                <p className="truncate text-xs text-muted-foreground">{resume.role_label}</p>
+              </div>
+              <SaveStatusBadge
+                status={autosave.status}
+                issueCount={autosave.issues.length}
+                onRetry={() => void autosave.flush()}
               />
-            </aside>
+              <TemplatePicker
+                resumeId={resume.id}
+                templateId={templateId}
+                onChanged={switchTemplate}
+              />
+              <ExportButton resumeId={resume.id} beforeExport={autosave.flush} />
+            </header>
+
+            <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
+              <div className="min-h-0 overflow-y-auto border-r p-4">
+                {autosave.status === "conflict" && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertTitle>This resume was changed in another tab or window</AlertTitle>
+                    <AlertDescription className="flex flex-col items-start gap-2">
+                      Your latest edits here were not saved. Reload to continue from the saved
+                      version.
+                      <Button size="sm" variant="outline" onClick={() => void autosave.reload()}>
+                        Reload latest
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {autosave.status === "error" && autosave.errorText && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertTitle>Could not save</AlertTitle>
+                    <AlertDescription>{autosave.errorText}</AlertDescription>
+                  </Alert>
+                )}
+                {autosave.issues.length > 0 && (
+                  <Alert className="mb-4">
+                    <AlertTitle>Fix these to save</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc pl-4">
+                        {autosave.issues.map((issue) => (
+                          <li key={`${issue.field}:${issue.message}`}>
+                            <button
+                              type="button"
+                              className="text-left underline-offset-2 hover:underline"
+                              onClick={() => setTab(tabForField(issue.field))}
+                            >
+                              {issue.label}: {issue.message}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
+                  <TabsList className="h-auto flex-wrap">
+                    {TABS.map((t) => (
+                      <TabsTrigger key={t.value} value={t.value}>
+                        {t.label}
+                        {issuesByTab[t.value] ? (
+                          <span className="rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-white">
+                            {issuesByTab[t.value]}
+                          </span>
+                        ) : null}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                  {TABS.map(({ value, Section }) => (
+                    <TabsContent key={value} value={value} className="pt-4">
+                      <Section />
+                    </TabsContent>
+                  ))}
+                </Tabs>
+              </div>
+
+              <aside className="hidden min-h-0 flex-col bg-muted/40 lg:flex">
+                <PdfPreview
+                  result={compile.result}
+                  error={compile.error}
+                  compiling={compile.compiling}
+                  onRefresh={() => void refresh()}
+                />
+              </aside>
+            </div>
           </div>
-        </div>
-      </MaxBulletCharsContext>
+        </MaxBulletCharsContext>
+      </AiEditorContext>
     </FormProvider>
   );
 }

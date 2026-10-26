@@ -162,7 +162,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Product metrics, rate limiting.
   ✅ Acceptance rate is computed from real events.
 
-- [ ] **T3.8 Frontend AI panel**
+- [x] **T3.8 Frontend AI panel**
   Input-type switcher, show 3 bullets, highlight `[X%]`, accept / edit / regenerate / shorter / more technical, send events. Accepted bullets save through the normal `PUT`.
   ✅ Full flow works end to end, and Export warns if `[X%]` remains.
 

@@ -2,10 +2,14 @@
 
 import { DownloadIcon, LoaderIcon } from "lucide-react";
 import { useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import type { ResumeForm } from "@/lib/resume-form";
+
+import { PLACEHOLDER_RE } from "./bullets-field";
 
 import { describeCompileError } from "@/components/preview/use-compile";
 
@@ -23,10 +27,18 @@ export function ExportButton({
   beforeExport: () => Promise<boolean>;
 }) {
   const [busy, setBusy] = useState(false);
+  const { getValues } = useFormContext<ResumeForm>();
 
   async function exportPdf() {
     setBusy(true);
     try {
+      const unfilled = countPlaceholders(getValues());
+      if (unfilled > 0) {
+        toast.warning(
+          `${unfilled} bullet${unfilled === 1 ? " still has" : "s still have"} [X%] placeholders`,
+          { description: "Replace them with your real numbers before you send this PDF." },
+        );
+      }
       const allSaved = await beforeExport();
       if (!allSaved) {
         toast.warning("Some edits are not saved, so the PDF uses your last saved version.");
@@ -58,6 +70,14 @@ export function ExportButton({
       Export PDF
     </Button>
   );
+}
+
+/** Visible bullets that still contain an AI placeholder such as `[X%]`. */
+export function countPlaceholders(form: ResumeForm): number {
+  const sections = [...form.internships, ...form.projects, ...form.positions];
+  return sections
+    .flatMap((item) => item.bullets)
+    .filter((b) => !b.hidden && PLACEHOLDER_RE.test(b.text)).length;
 }
 
 /** RFC 6266: prefer `filename*=UTF-8''…` (keeps Devanagari names), else `filename="…"`. */

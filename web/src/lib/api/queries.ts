@@ -38,3 +38,15 @@ export function updateResumeMeta(id: string, body: Schemas["ResumeMetadataUpdate
     api.PATCH("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } }, body }),
   );
 }
+
+export function generateBullets(body: Schemas["BulletsRequest"]) {
+  return unwrap(api.POST("/api/v1/ai/bullets", { body }));
+}
+
+export function transformBullet(body: Schemas["TransformRequest"]) {
+  return unwrap(api.POST("/api/v1/ai/bullets/transform", { body }));
+}
+
+export function sendBulletEvent(body: Schemas["BulletEventRequest"]) {
+  return unwrap(api.POST("/api/v1/ai/events", { body }));
+}
