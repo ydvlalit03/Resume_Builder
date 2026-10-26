@@ -98,10 +98,11 @@ Legend: 🎯 = what you will learn · ✅ = done when
   ✅ A page lists resumes from the real API with full type safety.
   As built: `backend/scripts/export_openapi.py` writes `web/openapi.json` (a backend test fails if it is stale), and `pnpm gen:api` turns that into `web/src/lib/api/schema.d.ts` (CI fails if it is stale). Next rewrites `/api/*` to FastAPI, so the browser stays same-origin and needs no CORS, as behind Caddy in production.
 
-- [ ] **T2.2 Resume list page (`/`)**
+- [x] **T2.2 Resume list page (`/`)**
   List, create, delete.
   🎯 Queries vs mutations, cache invalidation, loading and error states.
   ✅ Create and delete work without a page reload.
+  As built: `web/e2e/resume-list.spec.ts` (Playwright, against the real stack) proves it: it sets a `window` marker, creates and deletes a resume, and checks the marker survived.
 
 - [ ] **T2.3 Editor: section-tab forms + autosave (F1)** — HLD §9
   Tabs for every section. Add, remove, and reorder list items. Autosave with a 1 s debounce, send `version`, handle 409.

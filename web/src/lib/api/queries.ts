@@ -1,5 +1,5 @@
 /** Query keys and query/mutation functions, one place per resource. */
-import { api, unwrap } from "./client";
+import { api, unwrap, type Schemas } from "./client";
 
 export const queryKeys = {
   resumes: ["resumes"] as const,
@@ -9,4 +9,20 @@ export const queryKeys = {
 
 export function listResumes() {
   return unwrap(api.GET("/api/v1/resumes"));
+}
+
+export function getResume(id: string) {
+  return unwrap(api.GET("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } } }));
+}
+
+export function createResume(body: Schemas["ResumeCreateRequest"]) {
+  return unwrap(api.POST("/api/v1/resumes", { body }));
+}
+
+export function deleteResume(id: string) {
+  return unwrap(api.DELETE("/api/v1/resumes/{resume_id}", { params: { path: { resume_id: id } } }));
+}
+
+export function listTemplates() {
+  return unwrap(api.GET("/api/v1/templates"));
 }
