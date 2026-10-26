@@ -92,10 +92,11 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M2 — Frontend foundations (week 2, overlaps M1)
 
-- [ ] **T2.1 Next.js setup + typed API client**
+- [x] **T2.1 Next.js setup + typed API client**
   Next.js (App Router, TS), Tailwind, shadcn/ui, TanStack Query. Generate types with `openapi-typescript` from `/openapi.json`. Add to CI.
   🎯 React fundamentals, server vs client components, contract-first frontend/backend integration.
   ✅ A page lists resumes from the real API with full type safety.
+  As built: `backend/scripts/export_openapi.py` writes `web/openapi.json` (a backend test fails if it is stale), and `pnpm gen:api` turns that into `web/src/lib/api/schema.d.ts` (CI fails if it is stale). Next rewrites `/api/*` to FastAPI, so the browser stays same-origin and needs no CORS, as behind Caddy in production.
 
 - [ ] **T2.2 Resume list page (`/`)**
   List, create, delete.
