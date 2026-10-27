@@ -181,7 +181,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [ ] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
   ✅ An overflowing resume shows the banner with the 3 longest bullets, and the shorten loop brings it to 1 page.
 
-- [ ] **T4.2 Duplicate versions (F7)**
+- [x] **T4.2 Duplicate versions (F7)**
   `POST /resumes/{id}/duplicate` + UI. Log a `version_created` event.
   ✅ Duplicate "ML Engineer" → "Data Analyst", edit one, and the other is unchanged.
 

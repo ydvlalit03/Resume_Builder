@@ -245,6 +245,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resumes/{resume_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Resume
+         * @description Copy a resume into a new, independent version (F7), e.g. "ML Engineer" -> "Data Analyst".
+         *
+         *     Data and template are copied; later edits to either never affect the other. Records a
+         *     `version_created` event, the start of the time-to-tailored-resume metric (T4.7).
+         */
+        post: operations["duplicate_resume_api_v1_resumes__resume_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resumes/{resume_id}/export": {
         parameters: {
             query?: never;
@@ -800,6 +823,19 @@ export interface components {
              */
             version: number;
         };
+        /** ResumeDuplicateRequest */
+        ResumeDuplicateRequest: {
+            /**
+             * Role Label
+             * @example Data Analyst
+             */
+            role_label: string;
+            /**
+             * Title
+             * @example Data Analyst
+             */
+            title: string;
+        };
         /** ResumeMetadataUpdateRequest */
         ResumeMetadataUpdateRequest: {
             /** Role Label */
@@ -817,6 +853,8 @@ export interface components {
              */
             created_at: string;
             data: components["schemas"]["ResumeData"];
+            /** Duplicated From */
+            duplicated_from?: string | null;
             /**
              * Id
              * Format: uuid
@@ -845,6 +883,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duplicated From */
+            duplicated_from?: string | null;
             /**
              * Id
              * Format: uuid
@@ -1583,6 +1623,50 @@ export interface operations {
             };
             /** @description Stale version: reload, then retry */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_resume_api_v1_resumes__resume_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeDuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Resume not found or deleted */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

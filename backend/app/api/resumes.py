@@ -1,3 +1,4 @@
+import copy
 import uuid
 from datetime import datetime
 from typing import Any
@@ -8,7 +9,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.adapters.db.repo import ResumeNotFoundError
-from app.api.deps import RenderServiceDep, ResumeRepoDep, TemplateRegistryDep
+from app.api.deps import MetricRepoDep, RenderServiceDep, ResumeRepoDep, TemplateRegistryDep
 from app.api.errors import ErrorResponse
 from app.domain.resume_schema import Basics, ResumeData
 from app.services.template_registry import TemplateRegistry
@@ -33,6 +34,7 @@ class ResumeSummary(BaseModel):
     template_id: str
     version: int
     schema_version: int
+    duplicated_from: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -74,6 +76,11 @@ class ResumeCreateRequest(BaseModel):
     data: ResumeData | None = None
 
 
+class ResumeDuplicateRequest(BaseModel):
+    title: str = Field(..., min_length=1, examples=["Data Analyst"])
+    role_label: str = Field(..., min_length=1, examples=["Data Analyst"])
+
+
 class ResumeDataUpdateRequest(BaseModel):
     version: int = Field(..., ge=1, description="Expected current version for optimistic locking")
     data: ResumeData
@@ -99,6 +106,7 @@ async def create_resume(
     payload: ResumeCreateRequest,
     response: Response,
     repo: ResumeRepoDep,
+    metrics: MetricRepoDep,
     registry: TemplateRegistryDep,
 ) -> ResumeResponse:
     """Create a new resume with structured data and set Location header."""
@@ -112,8 +120,45 @@ async def create_resume(
         data=data_dict,
         template_id=payload.template_id,
     )
+    await metrics.record("version_created", resume_id=created.id, props={"duplicated_from": None})
     response.headers["Location"] = f"/api/v1/resumes/{created.id}"
     return ResumeResponse.model_validate(created)
+
+
+@router.post(
+    "/{resume_id}/duplicate",
+    response_model=ResumeResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses=NOT_FOUND,
+)
+async def duplicate_resume(
+    resume_id: uuid.UUID,
+    payload: ResumeDuplicateRequest,
+    response: Response,
+    repo: ResumeRepoDep,
+    metrics: MetricRepoDep,
+) -> ResumeResponse:
+    """Copy a resume into a new, independent version (F7), e.g. "ML Engineer" -> "Data Analyst".
+
+    Data and template are copied; later edits to either never affect the other. Records a
+    `version_created` event, the start of the time-to-tailored-resume metric (T4.7).
+    """
+    source = await repo.get(resume_id)
+    if source is None:
+        raise ResumeNotFoundError(f"Resume {resume_id} not found")
+    clone = await repo.create(
+        title=payload.title,
+        role_label=payload.role_label,
+        data=copy.deepcopy(source.data),
+        template_id=source.template_id,
+        duplicated_from=source.id,
+        schema_version=source.schema_version,
+    )
+    await metrics.record(
+        "version_created", resume_id=clone.id, props={"duplicated_from": str(source.id)}
+    )
+    response.headers["Location"] = f"/api/v1/resumes/{clone.id}"
+    return ResumeResponse.model_validate(clone)
 
 
 @router.get("/{resume_id}", response_model=ResumeResponse, responses=NOT_FOUND)

@@ -50,3 +50,12 @@ export function transformBullet(body: Schemas["TransformRequest"]) {
 export function sendBulletEvent(body: Schemas["BulletEventRequest"]) {
   return unwrap(api.POST("/api/v1/ai/events", { body }));
 }
+
+export function duplicateResume(id: string, body: Schemas["ResumeDuplicateRequest"]) {
+  return unwrap(
+    api.POST("/api/v1/resumes/{resume_id}/duplicate", {
+      params: { path: { resume_id: id } },
+      body,
+    }),
+  );
+}

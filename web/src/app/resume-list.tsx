@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, FileTextIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { errorMessage, type Schemas } from "@/lib/api/client";
 import { deleteResume, listResumes, queryKeys } from "@/lib/api/queries";
 
 import { CreateResumeDialog } from "./create-resume-dialog";
+import { DuplicateResumeDialog } from "./duplicate-resume-dialog";
 
 type ResumeSummary = Schemas["ResumeSummary"];
 
@@ -32,6 +33,8 @@ export function ResumeList() {
     queryFn: listResumes,
   });
   const [toDelete, setToDelete] = useState<ResumeSummary | null>(null);
+  const [toDuplicate, setToDuplicate] = useState<ResumeSummary | null>(null);
+  const titles = new Map((data ?? []).map((r) => [r.id, r.title]));
 
   return (
     <section className="flex flex-col gap-4">
@@ -65,8 +68,20 @@ export function ResumeList() {
                 <span className="block truncate text-xs text-muted-foreground">
                   {resume.role_label} · {resume.template_id} · updated{" "}
                   {updatedFormat.format(new Date(resume.updated_at))}
+                  {resume.duplicated_from && titles.has(resume.duplicated_from) && (
+                    <> · copy of {titles.get(resume.duplicated_from)}</>
+                  )}
                 </span>
               </Link>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Duplicate ${resume.title}`}
+                title="Duplicate for another role"
+                onClick={() => setToDuplicate(resume)}
+              >
+                <CopyIcon />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -80,6 +95,7 @@ export function ResumeList() {
         </ul>
       )}
 
+      <DuplicateResumeDialog resume={toDuplicate} onClose={() => setToDuplicate(null)} />
       <DeleteResumeDialog resume={toDelete} onClose={() => setToDelete(null)} />
     </section>
   );

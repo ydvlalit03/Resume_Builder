@@ -1351,6 +1351,32 @@
         "title": "ResumeDataUpdateRequest",
         "type": "object"
       },
+      "ResumeDuplicateRequest": {
+        "properties": {
+          "role_label": {
+            "examples": [
+              "Data Analyst"
+            ],
+            "minLength": 1,
+            "title": "Role Label",
+            "type": "string"
+          },
+          "title": {
+            "examples": [
+              "Data Analyst"
+            ],
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "role_label"
+        ],
+        "title": "ResumeDuplicateRequest",
+        "type": "object"
+      },
       "ResumeMetadataUpdateRequest": {
         "properties": {
           "role_label": {
@@ -1403,6 +1429,18 @@
           "data": {
             "$ref": "#/components/schemas/ResumeData"
           },
+          "duplicated_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicated From"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1454,6 +1492,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duplicated_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicated From"
           },
           "id": {
             "format": "uuid",
@@ -2560,6 +2610,70 @@
           }
         },
         "summary": "Update Resume Data",
+        "tags": [
+          "resumes"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resume_id}/duplicate": {
+      "post": {
+        "description": "Copy a resume into a new, independent version (F7), e.g. \"ML Engineer\" -> \"Data Analyst\".\n\nData and template are copied; later edits to either never affect the other. Records a\n`version_created` event, the start of the time-to-tailored-resume metric (T4.7).",
+        "operationId": "duplicate_resume_api_v1_resumes__resume_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeDuplicateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume not found or deleted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duplicate Resume",
         "tags": [
           "resumes"
         ]
