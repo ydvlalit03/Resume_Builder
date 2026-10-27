@@ -70,6 +70,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/shorten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shorten Bullets
+         * @description Shorter versions of the resume's longest bullets when it overflows one page (F6).
+         *
+         *     Every proposal is shorter than its original and fact-checked against it. Nothing is
+         *     saved: the user accepts proposals and saves through `PUT /resumes/{id}/data`.
+         */
+        post: operations["shorten_bullets_api_v1_ai_shorten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github/context": {
         parameters: {
             query?: never;
@@ -939,6 +962,45 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** ShortenProposal */
+        ShortenProposal: {
+            /** Bullet Id */
+            bullet_id: string;
+            /** Original */
+            original: string;
+            proposal: components["schemas"]["BulletProposal"];
+        };
+        /** ShortenRequest */
+        ShortenRequest: {
+            /**
+             * Bullet Ids
+             * @description Usually the overflow's longest_bullets from POST /resumes/{id}/compile
+             */
+            bullet_ids: string[];
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** ShortenResponse */
+        ShortenResponse: {
+            /**
+             * Bullets
+             * @description Index here = bullet_index for events
+             */
+            bullets: components["schemas"]["ShortenProposal"][];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
+            /**
+             * Unchanged
+             * @description Bullet ids the model could not make shorter
+             */
+            unchanged: string[];
+        };
         /** SkillCategory */
         SkillCategory: {
             /** Category */
@@ -1248,6 +1310,75 @@ export interface operations {
             };
             /** @description Bad bullet_index or missing final_text */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shorten_bullets_api_v1_ai_shorten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortenResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

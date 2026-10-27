@@ -1589,6 +1589,85 @@
         "title": "Schooling",
         "type": "object"
       },
+      "ShortenProposal": {
+        "properties": {
+          "bullet_id": {
+            "title": "Bullet Id",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/BulletProposal"
+          }
+        },
+        "required": [
+          "bullet_id",
+          "original",
+          "proposal"
+        ],
+        "title": "ShortenProposal",
+        "type": "object"
+      },
+      "ShortenRequest": {
+        "properties": {
+          "bullet_ids": {
+            "description": "Usually the overflow's longest_bullets from POST /resumes/{id}/compile",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Bullet Ids",
+            "type": "array"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "bullet_ids"
+        ],
+        "title": "ShortenRequest",
+        "type": "object"
+      },
+      "ShortenResponse": {
+        "properties": {
+          "bullets": {
+            "description": "Index here = bullet_index for events",
+            "items": {
+              "$ref": "#/components/schemas/ShortenProposal"
+            },
+            "title": "Bullets",
+            "type": "array"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          },
+          "unchanged": {
+            "description": "Bullet ids the model could not make shorter",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchanged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullets",
+          "unchanged"
+        ],
+        "title": "ShortenResponse",
+        "type": "object"
+      },
       "SkillCategory": {
         "additionalProperties": false,
         "properties": {
@@ -2153,6 +2232,88 @@
           }
         },
         "summary": "Record Bullet Event",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/shorten": {
+      "post": {
+        "description": "Shorter versions of the resume's longest bullets when it overflows one page (F6).\n\nEvery proposal is shorter than its original and fact-checked against it. Nothing is\nsaved: the user accepts proposals and saves through `PUT /resumes/{id}/data`.",
+        "operationId": "shorten_bullets_api_v1_ai_shorten_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Shorten Bullets",
         "tags": [
           "ai"
         ]

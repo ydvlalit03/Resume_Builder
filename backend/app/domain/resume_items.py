@@ -41,3 +41,13 @@ def find_item(data: ResumeData, item_id: str) -> ResumeItem:
 
 def _visible(bullets: list[Bullet]) -> list[str]:
     return [b.text for b in bullets if not b.hidden]
+
+
+def find_bullet(data: ResumeData, bullet_id: str) -> tuple[ResumeItem, Bullet]:
+    """The bullet with this id and the item it belongs to."""
+    for section in (data.projects, data.internships, data.positions):
+        for entry in section:
+            for bullet in entry.bullets:
+                if bullet.id == bullet_id:
+                    return find_item(data, entry.id), bullet
+    raise ItemNotFoundError(f"No bullet with id '{bullet_id}'")

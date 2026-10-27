@@ -24,7 +24,7 @@ from app.domain.bullet_rules import (
     clean_bullet,
 )
 from app.domain.fact_check import Violation, check, placeholder_spans
-from app.domain.resume_items import ResumeItem, find_item
+from app.domain.resume_items import ResumeItem, find_bullet, find_item
 from app.domain.resume_schema import ResumeData
 from app.services.prompts import Prompt, load_prompt
 from app.services.template_registry import TemplateRegistry
@@ -33,12 +33,13 @@ log = structlog.get_logger()
 
 BULLETS_PROMPT = "bullets_v1"
 TRANSFORM_PROMPT = "transform_v1"
+SHORTEN_PROMPT = "shorten_v1"
 BULLET_COUNT = 3
 
 TransformAction = Literal["regenerate", "shorter", "more_technical"]
 
-# Extra rule for one bullet; returns a message for the model, or None if the bullet is fine.
-ExtraCheck = Callable[[str], str | None]
+# Extra rule for the bullet at a 0-based index; returns a message for the model, or None.
+ExtraCheck = Callable[[int, str], str | None]
 
 
 class AIDailyCapError(Exception):
@@ -61,6 +62,20 @@ class GeneratedBullet:
 class Generation:
     id: uuid.UUID
     bullets: list[GeneratedBullet]
+
+
+@dataclass(frozen=True)
+class ShortenedBullet:
+    bullet_id: str
+    original: str
+    proposal: GeneratedBullet
+
+
+@dataclass(frozen=True)
+class Shortening:
+    id: uuid.UUID
+    bullets: list[ShortenedBullet]  # index in this list = bullet_index for /ai/events
+    unchanged: list[str]  # ids the model could not make shorter
 
 
 @dataclass
@@ -233,6 +248,86 @@ class AIService:
         log.info("ai_bullet_transformed", generation_id=str(generation.id), action=action)
         return Generation(generation.id, [bullet])
 
+    async def shorten(self, resume: Resume, bullet_ids: list[str]) -> Shortening:
+        """Shorter versions of the given bullets, so an overflowing resume fits (F6, HLD §7.4).
+
+        One model call for all of them. A proposal is only returned when it is shorter than
+        its original; the rest are listed in `unchanged`.
+        """
+        data = ResumeData.model_validate(resume.data)
+        found = [find_bullet(data, bullet_id) for bullet_id in bullet_ids]
+        await self._ensure_under_daily_cap()
+        originals = [bullet.text for _, bullet in found]
+        # Aim for ~15 % shorter; the hard rule is only "shorter than before".
+        targets = [max(20, int(len(text) * 0.85)) for text in originals]
+        prompt = load_prompt(SHORTEN_PROMPT)
+        user = prompt.render(
+            "user",
+            bullets=[
+                {"text": text, "target": target, "item": item}
+                for (item, _), text, target in zip(found, originals, targets, strict=True)
+            ],
+        )
+        items = {item.id: item for item, _ in found}
+        source = "\n".join([*(_source(item, "") for item in items.values()), *originals])
+
+        def must_be_shorter(index: int, bullet: str) -> str | None:
+            if index < len(originals) and len(bullet) >= len(originals[index]):
+                return (
+                    f"it is {len(bullet)} characters; it must be shorter than the original "
+                    f"({len(originals[index])} characters)."
+                )
+            return None
+
+        usage = _Usage()
+        max_chars = self._registry.get(resume.template_id).max_bullet_chars
+        result = await self._generate_checked(
+            prompt,
+            user,
+            usage,
+            count=len(originals),
+            source=source,
+            max_chars=max_chars,
+            extra_check=must_be_shorter,
+        )
+        shortened: list[ShortenedBullet] = []
+        unchanged: list[str] = []
+        for bullet_id, original, proposal in zip(
+            bullet_ids, originals, result.bullets, strict=True
+        ):
+            if len(proposal.text) < len(original):
+                shortened.append(ShortenedBullet(bullet_id, original, proposal))
+            else:
+                unchanged.append(bullet_id)
+        if not shortened:
+            raise LLMBadOutputError(
+                "The model could not make these bullets shorter. Try again or edit them by hand."
+            )
+        generation = await self._repo.create_generation(
+            resume_id=resume.id,
+            kind="shorten",
+            input_type="overflow",
+            input={"bullet_ids": bullet_ids, "originals": originals, "facts": source},
+            output={
+                "attempts": result.raw_outputs,
+                # Only returned proposals, so bullet_index in /ai/events lines up.
+                "bullets": [b.proposal.text for b in shortened],
+                "bullet_ids": [b.bullet_id for b in shortened],
+                "unchanged": unchanged,
+            },
+            factcheck=_factcheck_record(result),
+            prompt_version=prompt.version,
+            **usage.totals(),
+        )
+        log.info(
+            "ai_bullets_shortened",
+            generation_id=str(generation.id),
+            shortened=len(shortened),
+            unchanged=len(unchanged),
+            chars_saved=sum(len(b.original) - len(b.proposal.text) for b in shortened),
+        )
+        return Shortening(generation.id, shortened, unchanged)
+
     async def _ensure_under_daily_cap(self) -> None:
         now = datetime.now(UTC)
         midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -312,7 +407,7 @@ class AIService:
 
 
 def _transform_check(action: TransformAction, original: str) -> ExtraCheck:
-    def check_bullet(bullet: str) -> str | None:
+    def check_bullet(index: int, bullet: str) -> str | None:
         if action == "shorter" and len(bullet) >= len(original):
             return (
                 f"it is {len(bullet)} characters; it must be shorter than the original "
@@ -367,7 +462,7 @@ def _problems(
                     f'Bullet {i} mentions "{v.term}", which the user never mentioned. '
                     f'Do not mention "{v.term}".'
                 )
-        if extra_check and (message := extra_check(bullet)):
+        if extra_check and (message := extra_check(i - 1, bullet)):
             problems.append(f"Bullet {i}: {message}")
     return problems
 

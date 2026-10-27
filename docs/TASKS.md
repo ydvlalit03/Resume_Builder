@@ -178,7 +178,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M4 — Polish + dogfood (week 5)
 
-- [ ] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
+- [x] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
   ✅ An overflowing resume shows the banner with the 3 longest bullets, and the shorten loop brings it to 1 page.
 
 - [x] **T4.2 Duplicate versions (F7)**

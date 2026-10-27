@@ -422,7 +422,7 @@ function TransformButton({
 }
 
 /** The bullet with `[X%]` / `[X]` marked: the numbers the user still has to fill in. */
-function Highlighted({ text, spans }: { text: string; spans: Proposal["placeholders"] }) {
+export function Highlighted({ text, spans }: { text: string; spans: Proposal["placeholders"] }) {
   const parts: ReactNode[] = [];
   let at = 0;
   for (const { start, end } of spans) {

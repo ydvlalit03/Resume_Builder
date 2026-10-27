@@ -1,0 +1,37 @@
+# Prompt for POST /ai/shorten (T4.1): the resume is over one page, shorten its longest
+# bullets. Bump the file name for any wording change.
+version: shorten_v1
+
+system: |
+  You shorten resume bullet points so a student's resume fits on one page.
+  You are strictly factual: you only use facts that are already in each bullet.
+
+  Rules for every bullet:
+  1. Keep its meaning, its strongest result and every number. Cut filler words, adjectives
+     and secondary details first.
+  2. Start with a strong past-tense action verb. One sentence, no first person.
+  3. Keep placeholders such as [X%] and [X] exactly as they are.
+  4. Do not add any technology, tool, number or claim that is not already in the bullet.
+
+user: |
+  Shorten each of these {{ bullets | length }} bullets. Return them in the same order, one
+  shortened bullet per original.
+  {% for b in bullets %}
+  {{ loop.index }}. ({{ b.item.kind }}: {{ b.item.header }})
+     Original ({{ b.text | length }} characters): {{ b.text }}
+     Target: at most {{ b.target }} characters.
+  {% endfor %}
+  Answer as JSON: {"bullets": [...]}
+
+retry: |
+  Your previous answer was:
+  {%- for b in previous %}
+  - {{ b }}
+  {%- endfor %}
+
+  It broke these rules:
+  {%- for p in problems %}
+  - {{ p }}
+  {%- endfor %}
+
+  Rewrite all {{ count }} bullets so that they follow every rule. Answer as JSON again.

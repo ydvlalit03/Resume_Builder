@@ -19,11 +19,16 @@ export function PdfPreview({
   error,
   compiling,
   onRefresh,
+  overflowAction,
 }: {
   result: CompileResult | null;
   error: unknown;
   compiling: boolean;
   onRefresh: () => void;
+  /** Extra controls in the overflow banner, e.g. "Shorten with AI" (T4.1). */
+  overflowAction?: (
+    longest: NonNullable<CompileResult["overflow"]>["longest_bullets"],
+  ) => ReactNode;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [setPane, paneWidth] = useElementWidth();
@@ -97,6 +102,7 @@ export function PdfPreview({
                   </li>
                 ))}
               </ul>
+              {overflowAction?.(result.overflow.longest_bullets)}
             </AlertDescription>
           </Alert>
         )}

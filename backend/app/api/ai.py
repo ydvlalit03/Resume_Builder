@@ -160,3 +160,52 @@ async def record_bullet_event(body: BulletEventRequest, repo: AIRepoDep) -> Resp
 
 def _invalid(field: str, msg: str, error_type: str) -> NoReturn:
     raise RequestValidationError([{"loc": ("body", field), "msg": msg, "type": error_type}])
+
+
+class ShortenRequest(BaseModel):
+    resume_id: uuid.UUID
+    bullet_ids: list[str] = Field(
+        ...,
+        min_length=1,
+        max_length=5,
+        description="Usually the overflow's longest_bullets from POST /resumes/{id}/compile",
+    )
+
+
+class ShortenProposal(BaseModel):
+    bullet_id: str
+    original: str
+    proposal: BulletProposal
+
+
+class ShortenResponse(BaseModel):
+    generation_id: uuid.UUID
+    bullets: list[ShortenProposal] = Field(description="Index here = bullet_index for events")
+    unchanged: list[str] = Field(description="Bullet ids the model could not make shorter")
+
+
+@router.post("/shorten", response_model=ShortenResponse, responses=AI_ERRORS)
+async def shorten_bullets(
+    body: ShortenRequest, resumes: ResumeRepoDep, service: AIServiceDep
+) -> ShortenResponse:
+    """Shorter versions of the resume's longest bullets when it overflows one page (F6).
+
+    Every proposal is shorter than its original and fact-checked against it. Nothing is
+    saved: the user accepts proposals and saves through `PUT /resumes/{id}/data`.
+    """
+    if len(set(body.bullet_ids)) != len(body.bullet_ids):
+        _invalid("bullet_ids", "Bullet ids must be unique", "duplicate")
+    resume = await resumes.get(body.resume_id)
+    if resume is None:
+        raise ResumeNotFoundError(f"Resume {body.resume_id} not found")
+    result = await service.shorten(resume, body.bullet_ids)
+    return ShortenResponse(
+        generation_id=result.id,
+        bullets=[
+            ShortenProposal(
+                bullet_id=b.bullet_id, original=b.original, proposal=BulletProposal.of(b.proposal)
+            )
+            for b in result.bullets
+        ],
+        unchanged=result.unchanged,
+    )

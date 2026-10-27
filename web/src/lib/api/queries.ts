@@ -64,3 +64,7 @@ export function duplicateResume(id: string, body: Schemas["ResumeDuplicateReques
 export function getTimeToExport() {
   return unwrap(api.GET("/api/v1/metrics/time-to-export"));
 }
+
+export function shortenBullets(body: Schemas["ShortenRequest"]) {
+  return unwrap(api.POST("/api/v1/ai/shorten", { body }));
+}
