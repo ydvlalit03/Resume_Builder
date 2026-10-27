@@ -5,6 +5,7 @@ export const queryKeys = {
   resumes: ["resumes"] as const,
   resume: (id: string) => ["resumes", id] as const,
   templates: ["templates"] as const,
+  timeToExport: ["metrics", "time-to-export"] as const,
 };
 
 export function listResumes() {
@@ -58,4 +59,8 @@ export function duplicateResume(id: string, body: Schemas["ResumeDuplicateReques
       body,
     }),
   );
+}
+
+export function getTimeToExport() {
+  return unwrap(api.GET("/api/v1/metrics/time-to-export"));
 }

@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics/time-to-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Time To Tailored Resume
+         * @description Minutes from creating a version to its first PDF export (gate M4: < 15 min).
+         */
+        get: operations["time_to_tailored_resume_api_v1_metrics_time_to_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pdfs/{pdf_id}": {
         parameters: {
             query?: never;
@@ -968,6 +988,25 @@ export interface components {
              */
             type: "text";
         };
+        /** TimeToExportResponse */
+        TimeToExportResponse: {
+            /** Exported */
+            exported: number;
+            /** Median Minutes */
+            median_minutes: number | null;
+            /** Not Exported */
+            not_exported: number;
+            /** P90 Minutes */
+            p90_minutes: number | null;
+            /** Target Minutes */
+            target_minutes: number;
+            /** Under Target */
+            under_target: number;
+            /** Versions */
+            versions: components["schemas"]["VersionTimingOut"][];
+            /** Window Days */
+            window_days: number;
+        };
         /** TransformRequest */
         TransformRequest: {
             /**
@@ -1011,6 +1050,25 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionTimingOut */
+        VersionTimingOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicated */
+            duplicated: boolean;
+            /** Minutes To Export */
+            minutes_to_export: number | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Title */
+            title: string | null;
         };
     };
     responses: never;
@@ -1295,6 +1353,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    time_to_tailored_resume_api_v1_metrics_time_to_export_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                /** @description Only versions made with Duplicate, i.e. tailored copies */
+                duplicates_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeToExportResponse"];
                 };
             };
             /** @description Validation Error */

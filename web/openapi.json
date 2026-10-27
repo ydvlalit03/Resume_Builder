@@ -1719,6 +1719,71 @@
         "title": "TextInput",
         "type": "object"
       },
+      "TimeToExportResponse": {
+        "properties": {
+          "exported": {
+            "title": "Exported",
+            "type": "integer"
+          },
+          "median_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes"
+          },
+          "not_exported": {
+            "title": "Not Exported",
+            "type": "integer"
+          },
+          "p90_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Minutes"
+          },
+          "target_minutes": {
+            "title": "Target Minutes",
+            "type": "number"
+          },
+          "under_target": {
+            "title": "Under Target",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionTimingOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "target_minutes",
+          "versions",
+          "exported",
+          "not_exported",
+          "median_minutes",
+          "p90_minutes",
+          "under_target"
+        ],
+        "title": "TimeToExportResponse",
+        "type": "object"
+      },
       "TransformRequest": {
         "properties": {
           "action": {
@@ -1825,6 +1890,55 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionTimingOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicated": {
+            "title": "Duplicated",
+            "type": "boolean"
+          },
+          "minutes_to_export": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes To Export"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "resume_id",
+          "title",
+          "created_at",
+          "duplicated",
+          "minutes_to_export"
+        ],
+        "title": "VersionTimingOut",
         "type": "object"
       }
     }
@@ -2183,6 +2297,64 @@
           }
         },
         "summary": "Ai Metrics",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/v1/metrics/time-to-export": {
+      "get": {
+        "description": "Minutes from creating a version to its first PDF export (gate M4: < 15 min).",
+        "operationId": "time_to_tailored_resume_api_v1_metrics_time_to_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only versions made with Duplicate, i.e. tailored copies",
+            "in": "query",
+            "name": "duplicates_only",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Only versions made with Duplicate, i.e. tailored copies",
+              "title": "Duplicates Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeToExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time To Tailored Resume",
         "tags": [
           "metrics"
         ]

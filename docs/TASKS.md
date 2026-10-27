@@ -201,7 +201,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   🎯 Reverse proxies, TLS, production config, backups, deploying safely.
   ✅ Reachable over HTTPS behind basic auth, and a restored backup works.
 
-- [ ] **T4.7 Time-to-tailored-resume metric**
+- [x] **T4.7 Time-to-tailored-resume metric**
   Query `version_created` → `pdf_exported` duration.
   ✅ A number you can compare against the < 15 min target.
 
