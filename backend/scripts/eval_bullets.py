@@ -8,7 +8,7 @@ to the database. Each run is saved to var/evals/ for comparison.
     uv run python -m scripts.eval_bullets --only nifty-iv-surface --show
     uv run python -m scripts.eval_bullets --dry-run     # check the cases, no model calls
 
-Needs GEMINI_API_KEY in backend/.env. The github cases make ~7 GitHub requests each, so
+Needs GROQ_API_KEY in backend/.env. The github cases make ~7 GitHub requests each, so
 set GITHUB_TOKEN: without it the 60 requests/hour limit runs out after about 8 cases.
 """
 
@@ -30,7 +30,7 @@ from pydantic import TypeAdapter
 from app.adapters.db.models import AIGeneration, Resume
 from app.adapters.db.repo import AIRepository
 from app.adapters.github_client import GitHubClient, GitHubError
-from app.adapters.llm_client import GEMINI_BASE_URL, LLMError
+from app.adapters.llm_client import GROQ_BASE_URL, LLMError
 from app.config import get_settings
 from app.domain.ai_inputs import BulletInput, GitHubInput
 from app.main import build_github_http, build_llm_client
@@ -166,7 +166,10 @@ async def main() -> None:
     parser.add_argument("--show", action="store_true", help="print the bullets and reasons")
     parser.add_argument("--dry-run", action="store_true", help="validate cases, no model calls")
     parser.add_argument(
-        "--delay", type=float, default=4.0, help="seconds between cases (free-tier rate limits)"
+        "--delay",
+        type=float,
+        default=20.0,
+        help="seconds between cases; Groq's free tier allows ~8K tokens/min for gpt-oss-120b",
     )
     args = parser.parse_args()
 
@@ -178,7 +181,7 @@ async def main() -> None:
 
     settings = get_settings()
     async with (
-        httpx2.AsyncClient(base_url=GEMINI_BASE_URL, timeout=settings.llm_timeout_s) as llm_http,
+        httpx2.AsyncClient(base_url=GROQ_BASE_URL, timeout=settings.llm_timeout_s) as llm_http,
         build_github_http(settings) as github_http,
     ):
         github = GitHubClient(github_http)

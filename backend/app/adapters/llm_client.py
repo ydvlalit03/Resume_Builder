@@ -1,6 +1,6 @@
 """LLM adapter (HLD §7.3): one small interface, one real provider, one fake for tests.
 
-Services depend on the `LLMClient` protocol, never on Gemini. Swapping models is a config
+Services depend on the `LLMClient` protocol, never on a provider. Swapping models is a config
 change (`LLM_MODEL`); swapping providers is a new class with the same `generate_json`.
 """
 
@@ -16,7 +16,7 @@ import structlog
 
 log = structlog.get_logger()
 
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
 class LLMError(Exception):
@@ -59,15 +59,20 @@ class UnconfiguredLLMClient:
     async def generate_json(
         self, prompt: str, schema: dict[str, Any], *, system: str | None = None
     ) -> LLMResult:
-        raise LLMUnavailableError("AI is not configured: set GEMINI_API_KEY")
+        raise LLMUnavailableError("AI is not configured: set GROQ_API_KEY")
 
 
-class GeminiClient:
-    """Gemini `generateContent` over REST with structured (JSON schema) output.
+class GroqClient:
+    """Groq chat completions (OpenAI-compatible) with strict JSON-schema output.
+
+    Strict mode uses constrained decoding, so the answer always parses against the schema
+    (supported by openai/gpt-oss-120b, openai/gpt-oss-20b and a few others; see
+    https://console.groq.com/docs/structured-outputs).
 
     Retries what a second try can fix: connection errors, timeouts, 429 and 5xx, with
-    exponential backoff plus jitter. A 400 (bad request) or a malformed answer is not
-    retried here; the service decides whether a re-prompt is worth it.
+    exponential backoff plus jitter (or Groq's Retry-After). A 400 or 401 is not retried;
+    an answer that does not fit the schema is LLMBadOutputError, so the service can
+    re-prompt.
     """
 
     def __init__(
@@ -93,27 +98,28 @@ class GeminiClient:
     async def generate_json(
         self, prompt: str, schema: dict[str, Any], *, system: str | None = None
     ) -> LLMResult:
+        messages = [{"role": "system", "content": system}] if system else []
+        messages.append({"role": "user", "content": prompt})
         body: dict[str, Any] = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseJsonSchema": schema,
-                "temperature": self._temperature,
+            "model": self._model,
+            "messages": messages,
+            "temperature": self._temperature,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "strict": True, "schema": strict_schema(schema)},
             },
         }
-        if system:
-            body["systemInstruction"] = {"parts": [{"text": system}]}
-
-        url = f"/models/{self._model}:generateContent"
-        headers = {"x-goog-api-key": self._api_key}
+        headers = {"Authorization": f"Bearer {self._api_key}"}
         last_error = "no attempt made"
         started = time.perf_counter()
+        retry_after: float | None = None
         for attempt in range(self._retries + 1):
             if attempt:
                 delay = self._backoff_s * 2 ** (attempt - 1)
-                await asyncio.sleep(delay + random.uniform(0, delay / 2))
+                await asyncio.sleep(retry_after or delay + random.uniform(0, delay / 2))
+            retry_after = None
             try:
-                resp = await self._http.post(url, json=body, headers=headers)
+                resp = await self._http.post("/chat/completions", json=body, headers=headers)
             except httpx2.TransportError as exc:  # includes timeouts
                 last_error = repr(exc)
                 log.warning("llm_retry", attempt=attempt, error=last_error)
@@ -123,7 +129,7 @@ class GeminiClient:
                 result = self._parse(resp.json(), started)
                 log.info(
                     "llm_call",
-                    model=self._model,
+                    model=result.model,
                     latency_ms=result.latency_ms,
                     tokens_in=result.tokens_in,
                     tokens_out=result.tokens_out,
@@ -131,35 +137,67 @@ class GeminiClient:
                 )
                 return result
             if resp.status_code == 429 or resp.status_code >= 500:
-                last_error = f"gemini status {resp.status_code}"
+                last_error = f"groq status {resp.status_code}"
+                retry_after = _retry_after_s(resp)
                 log.warning("llm_retry", attempt=attempt, error=last_error)
                 continue
-            # 400/401/403/404: our request or key is wrong; retrying cannot help.
-            raise LLMUnavailableError(f"gemini status {resp.status_code}: {resp.text[:300]}")
+            if resp.status_code == 400 and _is_schema_failure(resp):
+                raise LLMBadOutputError(f"groq answer did not match the schema: {resp.text[:300]}")
+            # 400/401/403/404: our request, key or model name is wrong; retrying cannot help.
+            raise LLMUnavailableError(f"groq status {resp.status_code}: {resp.text[:300]}")
 
         raise LLMUnavailableError(last_error)
 
     def _parse(self, payload: dict[str, Any], started: float) -> LLMResult:
         latency_ms = round((time.perf_counter() - started) * 1000)
-        usage = payload.get("usageMetadata", {})
-        candidates = payload.get("candidates") or []
-        if not candidates:
-            reason = payload.get("promptFeedback", {}).get("blockReason", "no candidates")
-            raise LLMBadOutputError(f"gemini returned no answer: {reason}")
-        candidate = candidates[0]
-        if candidate.get("finishReason") not in (None, "STOP"):
-            raise LLMBadOutputError(f"gemini stopped early: {candidate.get('finishReason')}")
-        text = "".join(p.get("text", "") for p in candidate.get("content", {}).get("parts", []))
+        usage = payload.get("usage") or {}
+        choices = payload.get("choices") or []
+        if not choices:
+            raise LLMBadOutputError("groq returned no answer")
+        choice = choices[0]
+        if choice.get("finish_reason") not in (None, "stop"):
+            raise LLMBadOutputError(f"groq stopped early: {choice.get('finish_reason')}")
+        text = (choice.get("message") or {}).get("content") or ""
         try:
             data = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise LLMBadOutputError(f"gemini answer is not JSON: {text[:200]!r}") from exc
+            raise LLMBadOutputError(f"groq answer is not JSON: {text[:200]!r}") from exc
         if not isinstance(data, dict):
-            raise LLMBadOutputError("gemini answer is not a JSON object")
+            raise LLMBadOutputError("groq answer is not a JSON object")
         return LLMResult(
             data=data,
-            model=str(payload.get("modelVersion") or self._model),
+            model=str(payload.get("model") or self._model),
             latency_ms=latency_ms,
-            tokens_in=int(usage.get("promptTokenCount", 0)),
-            tokens_out=int(usage.get("candidatesTokenCount", 0)),
+            tokens_in=int(usage.get("prompt_tokens", 0)),
+            tokens_out=int(usage.get("completion_tokens", 0)),
         )
+
+
+# Validation keywords whose support in Groq's strict mode is not documented. They are
+# dropped from what we send; the service checks counts and lengths itself anyway.
+_UNSENT_KEYWORDS = {"minItems", "maxItems", "minLength", "maxLength", "pattern", "format"}
+
+
+def strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Make a schema valid for strict mode: every object closed, every property required."""
+    out = {k: v for k, v in schema.items() if k not in _UNSENT_KEYWORDS}
+    if out.get("type") == "object":
+        props = {k: strict_schema(v) for k, v in out.get("properties", {}).items()}
+        out["properties"] = props
+        out["required"] = list(props)
+        out["additionalProperties"] = False
+    if isinstance(out.get("items"), dict):
+        out["items"] = strict_schema(out["items"])
+    return out
+
+
+def _retry_after_s(resp: httpx2.Response) -> float | None:
+    try:
+        return min(float(resp.headers["retry-after"]), 30.0)
+    except (KeyError, ValueError):
+        return None
+
+
+def _is_schema_failure(resp: httpx2.Response) -> bool:
+    text = resp.text.lower()
+    return "json_validate_failed" in text or "does not match the expected schema" in text

@@ -25,8 +25,9 @@ class Settings(BaseSettings):
     pdf_cache_dir: Path = Path("var/pdf-cache")
 
     # LLM (HLD §7.3). Without a key the app runs and AI endpoints answer 503.
-    gemini_api_key: SecretStr | None = None
-    llm_model: str = "gemini-2.5-flash"
+    groq_api_key: SecretStr | None = None
+    # Free on Groq, strict JSON-schema output. openai/gpt-oss-20b is faster and cheaper.
+    llm_model: str = "openai/gpt-oss-120b"
     llm_timeout_s: float = 30.0
     # Hard cap on model calls per UTC day, across all users (T3.7). Protects the bill.
     ai_daily_call_cap: int = 200

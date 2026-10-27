@@ -1,6 +1,6 @@
-"""Manual smoke test: one real call to the configured LLM (T3.1). Costs a fraction of a cent.
+"""Manual smoke test: one real call to the configured LLM (T3.1). Free on the Groq free tier.
 
-Needs GEMINI_API_KEY in backend/.env.  Run:  uv run python -m scripts.llm_smoke
+Needs GROQ_API_KEY in backend/.env.  Run:  uv run python -m scripts.llm_smoke
 """
 
 import asyncio
@@ -8,7 +8,7 @@ import json
 
 import httpx2
 
-from app.adapters.llm_client import GEMINI_BASE_URL
+from app.adapters.llm_client import GROQ_BASE_URL
 from app.config import get_settings
 from app.main import build_llm_client
 
@@ -21,7 +21,7 @@ SCHEMA = {
 
 async def main() -> None:
     settings = get_settings()
-    async with httpx2.AsyncClient(base_url=GEMINI_BASE_URL, timeout=settings.llm_timeout_s) as http:
+    async with httpx2.AsyncClient(base_url=GROQ_BASE_URL, timeout=settings.llm_timeout_s) as http:
         llm = build_llm_client(settings, http)
         result = await llm.generate_json(
             "List three strong past-tense action verbs for a software resume.", SCHEMA

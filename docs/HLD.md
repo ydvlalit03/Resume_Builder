@@ -54,7 +54,7 @@ flowchart TB
         CACHE[("PDF cache<br/>volume, key = sha256")]
     end
 
-    LLM["Gemini API"]
+    LLM["Groq API"]
     GH["GitHub REST API"]
     JOBS["Job APIs (Phase 2)<br/>Greenhouse · Lever · Adzuna/JSearch"]
 
@@ -108,7 +108,7 @@ backend/
     adapters/               # Talks to the outside world, behind interfaces
       db/ (models.py, repo.py)
       compiler_client.py
-      llm/ (base.py, gemini.py, fake.py)
+      llm/ (base.py, groq.py, fake.py)
       github_client.py
     templates/              # LaTeX templates + metadata
       jake_ats/ (template.tex.j2, meta.yaml)
@@ -342,7 +342,7 @@ resume JSON (validated by Pydantic)
 flowchart LR
     IN["Input<br/>text | GitHub URL | Q&A"] --> COL["Collect context<br/>(GitHub: README, languages,<br/>top-level dirs, last 30 commits)"]
     COL --> P["Prompt + JSON schema<br/>exactly 3 bullets, XYZ format,<br/>≤ N chars, strong verb"]
-    P --> LLM["Gemini<br/>(structured output)"]
+    P --> LLM["Groq gpt-oss-120b<br/>(strict structured output)"]
     LLM --> V["Validate shape<br/>count=3, length, verb"]
     V --> FC["Fact check<br/>numbers ⊆ input?<br/>tech names ⊆ input?"]
     FC -->|numbers fail| FIX["Replace with [X%]"]
@@ -361,7 +361,7 @@ flowchart LR
 
 **GitHub context:** `GET /repos/{o}/{r}`, `/readme`, `/languages`, `/contents/`, `/commits?per_page=30`. Use a token (5 000 req/hr instead of 60). Truncate the README (e.g. 6 000 chars). Cache by `repo + default-branch HEAD sha`.
 
-**LLM adapter:** a `LLMClient` interface (`generate_json(prompt, schema) -> dict`) with a `GeminiClient` and a `FakeLLMClient` for tests. Swapping models is a one-line config change, which is what the PRD asks for.
+**LLM adapter:** a `LLMClient` interface (`generate_json(prompt, schema) -> dict`) with a `GroqClient` (OpenAI-compatible chat completions, strict JSON schema) and a `FakeLLMClient` for tests. Swapping models is a one-line config change, which is what the PRD asks for.
 
 ### 7.4 Overflow (F6)
 
@@ -429,10 +429,10 @@ Client behaviour:
 
 ## 11. Cross-cutting concerns
 
-- **Access control.** The PRD says no login, but a public VPS with no auth means anyone can spend your Gemini quota and hit your compiler. Put **HTTP basic auth in Caddy** (or a single static API token) in front of everything. It takes 5 minutes and is not "login/accounts".
+- **Access control.** The PRD says no login, but a public VPS with no auth means anyone can spend your Groq quota and hit your compiler. Put **HTTP basic auth in Caddy** (or a single static API token) in front of everything. It takes 5 minutes and is not "login/accounts".
 - **Rate limits.** Daily cap on AI calls (e.g. 200/day) stored in the DB, plus a per-minute limit on compile.
 - **Logging.** Structured JSON logs (`structlog`) with `request_id`, route, status, latency, and for compiles `cached` and `compile_ms`. This gives the "< 3 s compile" metric from server logs.
-- **Config and secrets.** `.env` (never committed) and `pydantic-settings`. Secrets are `GEMINI_API_KEY`, `GITHUB_TOKEN`, and `DATABASE_URL`. The compiler gets none of them.
+- **Config and secrets.** `.env` (never committed) and `pydantic-settings`. Secrets are `GROQ_API_KEY`, `GITHUB_TOKEN`, and `DATABASE_URL`. The compiler gets none of them.
 - **Migrations.** Alembic for tables. `schema_version` in each resume for JSON shape changes, with an upgrade function per version.
 - **Backups.** Nightly `pg_dump` to a second location. The resume data is the only thing that cannot be recreated.
 - **Testing pyramid.** Many unit tests (escape, fact-check, filename, schema), integration tests (API + real Postgres via testcontainers, real compiler container), a few E2E tests (Playwright: fill form → preview → export).

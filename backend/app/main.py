@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from app.adapters.compiler_client import HttpCompilerClient
 from app.adapters.github_client import GITHUB_API_URL, GitHubClient
-from app.adapters.llm_client import GEMINI_BASE_URL, GeminiClient, LLMClient, UnconfiguredLLMClient
+from app.adapters.llm_client import GROQ_BASE_URL, GroqClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
 from app.api import ai, github, health, metrics, resumes, templates
 from app.api import compile as compile_api
@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.compiler = HttpCompilerClient(compiler_http)
         app.state.pdf_cache = PdfCache(settings.pdf_cache_dir)
-        llm_http = httpx2.AsyncClient(base_url=GEMINI_BASE_URL, timeout=settings.llm_timeout_s)
+        llm_http = httpx2.AsyncClient(base_url=GROQ_BASE_URL, timeout=settings.llm_timeout_s)
         app.state.llm = build_llm_client(settings, llm_http)
         github_http = build_github_http(settings)
         app.state.github = GitHubClient(github_http)
@@ -62,9 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 def build_llm_client(settings: Settings, http: httpx2.AsyncClient) -> LLMClient:
-    if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+    if settings.groq_api_key is None or not settings.groq_api_key.get_secret_value():
         return UnconfiguredLLMClient()
-    return GeminiClient(http, settings.gemini_api_key.get_secret_value(), settings.llm_model)
+    return GroqClient(http, settings.groq_api_key.get_secret_value(), settings.llm_model)
 
 
 def build_github_http(settings: Settings) -> httpx2.AsyncClient:

@@ -130,10 +130,10 @@ Legend: 🎯 = what you will learn · ✅ = done when
 ## M3 — AI bullets (weeks 3–4)
 
 - [x] **T3.1 LLM adapter** — HLD §7.3
-  `LLMClient` interface, `GeminiClient` (structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
+  `LLMClient` interface, `GroqClient` (strict structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
   🎯 Ports and adapters, dependency inversion, testing code that calls paid APIs without paying.
-  ✅ Unit tests use the fake. One manual smoke test hits Gemini.
-  ⏳ Smoke test pending a `GEMINI_API_KEY`: `uv run python -m scripts.llm_smoke`.
+  ✅ Unit tests use the fake. One manual smoke test hits the real model (Groq).
+  ⏳ Smoke test pending a `GROQ_API_KEY`: `uv run python -m scripts.llm_smoke`.
 
 - [x] **T3.2 Fact checker** — HLD §7.3
   Pure function `check(output_bullets, input_text) -> (fixed_bullets, violations)`. Number extraction + `[X%]` replacement. Tech lexicon with aliases.
@@ -170,7 +170,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [x] **T3.9 Eval set**
   15–20 real project descriptions + repos (yours and friends'). A script runs generation and reports fact-check violations and length failures. Rerun after each prompt change.
   🎯 Evaluating LLM features like tests, instead of judging by vibes.
-  ⏳ 20 cases from your public repos in `backend/evals/bullets/cases.yaml`; add friends' projects. First real run pending a `GEMINI_API_KEY`: `GITHUB_TOKEN=$(gh auth token) uv run python -m scripts.eval_bullets`.
+  ⏳ 20 cases from your public repos in `backend/evals/bullets/cases.yaml`; add friends' projects. First real run pending a `GROQ_API_KEY`: `GITHUB_TOKEN=$(gh auth token) uv run python -m scripts.eval_bullets`.
 
 **🚩 Gate M3: ≥ 70 % of AI bullets accepted with light or no edits.**
 
