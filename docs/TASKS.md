@@ -193,7 +193,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   Run each ATS-safe template through 2–3 checkers. Record results in `docs/ats-results.md`.
   ✅ All sections and contact fields extracted.
 
-- [ ] **T4.5 Section reorder & hide (F8, P2)**
+- [x] **T4.5 Section reorder & hide (F8, P2)**
   Uses `layout` in the data. Drag to reorder in the UI.
 
 - [ ] **T4.6 Deploy to VPS**

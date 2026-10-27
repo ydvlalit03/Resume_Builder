@@ -76,7 +76,7 @@ export type ResumeForm = {
   skills: SkillForm[];
   achievements: AchievementForm[];
   interestsText: string;
-  // Not edited yet (section reorder/hide is T4.5); carried through unchanged.
+  // Edited in the Layout tab (F8): section order and hidden sections.
   layout: ResumeData["layout"];
 };
 
