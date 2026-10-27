@@ -24,6 +24,16 @@ from typing import Literal
 import yaml
 
 LEXICON_PATH = Path(__file__).with_name("tech_lexicon.yaml")
+
+# Models often write U+2011 (non-breaking hyphen) in "multi-tenant" or "U-Net". It breaks
+# term matching and some ATS parsers, so hyphens and odd spaces become plain ASCII.
+_TYPOGRAPHY = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00a0": " ", "\u202f": " "})
+
+
+def normalise_typography(text: str) -> str:
+    return text.translate(_TYPOGRAPHY)
+
+
 PLACEHOLDER_RE = re.compile(r"\[X%?\]")
 
 # A number not glued to a word ("S3", "GPT-4", "v2"), not an ordinal ("1st"), not "24/7".
@@ -286,9 +296,10 @@ def check(
     With `remove_tech=False`, unsupported terms are only reported (action "flagged") and left
     in, so the caller can re-prompt the model first (HLD §7.3: retry once, then remove).
     """
+    source = normalise_typography(source)
     fixed: list[str] = []
     report: list[list[Violation]] = []
-    for bullet in bullets:
+    for bullet in map(normalise_typography, bullets):
         text, violations = fix_numbers(bullet, source)
         if remove_tech:
             text, tech = fix_tech(text, source)

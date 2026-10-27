@@ -235,6 +235,15 @@ def test_repeated_term_is_removed_everywhere_and_reported_once() -> None:
     assert found == [Violation("tech", "FAISS", "removed")]
 
 
+def test_non_breaking_hyphens_match_the_source() -> None:
+    # Seen in the first Groq eval run: "U\u2011Net" was flagged as "U" and "Net".
+    bullet = "Built a FastAPI service running U\u2011Net and sentence\u2011transformers models."
+    source = "U-Net segmentation, sentence-transformers embeddings, FastAPI"
+    bullets, report = check([bullet], source)
+    assert report == [[]]
+    assert bullets == ["Built a FastAPI service running U-Net and sentence-transformers models."]
+
+
 def test_placeholder_spans() -> None:
     text = "Cut latency by [X%] for [X] users."
     assert [text[s:e] for s, e in placeholder_spans(text)] == ["[X%]", "[X]"]

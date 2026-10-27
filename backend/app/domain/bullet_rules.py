@@ -2,6 +2,8 @@
 
 import re
 
+from app.domain.fact_check import normalise_typography
+
 # Past-tense verbs recruiters read as "did something". Regular "-ed" verbs not listed here
 # are accepted by rule; this list is mainly for irregular ones and to document intent.
 ACTION_VERBS = frozenset(
@@ -41,8 +43,8 @@ def starts_with_action_verb(bullet: str) -> bool:
 
 
 def clean_bullet(raw: str) -> str:
-    """Strip list markers and whitespace a model sometimes adds ("- ", "• ", "1. ")."""
-    text = re.sub(r"^\s*(?:[-*•·]|\d+[.)])\s*", "", raw)
+    """Strip list markers ("- ", "• ", "1. "), odd hyphens and extra whitespace."""
+    text = re.sub(r"^\s*(?:[-*•·]|\d+[.)])\s*", "", normalise_typography(raw))
     return re.sub(r"\s+", " ", text).strip()
 
 
