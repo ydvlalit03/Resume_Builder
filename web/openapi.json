@@ -1,6 +1,132 @@
 {
   "components": {
     "schemas": {
+      "AIMetricsResponse": {
+        "properties": {
+          "acceptance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Rate"
+          },
+          "accepted_as_is": {
+            "title": "Accepted As Is",
+            "type": "integer"
+          },
+          "accepted_heavy_edit": {
+            "title": "Accepted Heavy Edit",
+            "type": "integer"
+          },
+          "accepted_light_edit": {
+            "title": "Accepted Light Edit",
+            "type": "integer"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "bullets_generated": {
+            "title": "Bullets Generated",
+            "type": "integer"
+          },
+          "discarded": {
+            "title": "Discarded",
+            "type": "integer"
+          },
+          "generations": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Generations",
+            "type": "object"
+          },
+          "generations_with_violations": {
+            "title": "Generations With Violations",
+            "type": "integer"
+          },
+          "light_edit_min_similarity": {
+            "title": "Light Edit Min Similarity",
+            "type": "number"
+          },
+          "llm_calls": {
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "number_violations": {
+            "title": "Number Violations",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "regenerated": {
+            "title": "Regenerated",
+            "type": "integer"
+          },
+          "reprompted": {
+            "title": "Reprompted",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "tech_violations": {
+            "title": "Tech Violations",
+            "type": "integer"
+          },
+          "tokens_in": {
+            "title": "Tokens In",
+            "type": "integer"
+          },
+          "tokens_out": {
+            "title": "Tokens Out",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "since",
+          "light_edit_min_similarity",
+          "generations",
+          "llm_calls",
+          "tokens_in",
+          "tokens_out",
+          "avg_latency_ms",
+          "bullets_generated",
+          "accepted_as_is",
+          "accepted_light_edit",
+          "accepted_heavy_edit",
+          "regenerated",
+          "discarded",
+          "pending",
+          "acceptance_rate",
+          "generations_with_violations",
+          "number_violations",
+          "tech_violations",
+          "reprompted"
+        ],
+        "title": "AIMetricsResponse",
+        "type": "object"
+      },
       "Achievement": {
         "additionalProperties": false,
         "properties": {
@@ -95,6 +221,160 @@
           "text"
         ],
         "title": "Bullet",
+        "type": "object"
+      },
+      "BulletEventRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "accepted",
+              "edited",
+              "regenerated",
+              "discarded"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "bullet_index": {
+            "minimum": 0.0,
+            "title": "Bullet Index",
+            "type": "integer"
+          },
+          "final_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The text the user kept. Required for `edited`; optional for `accepted`.",
+            "title": "Final Text"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullet_index",
+          "action"
+        ],
+        "title": "BulletEventRequest",
+        "type": "object"
+      },
+      "BulletProposal": {
+        "properties": {
+          "placeholders": {
+            "description": "[X%] / [X] spans the user must fill in",
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "violations_fixed": {
+            "items": {
+              "$ref": "#/components/schemas/FixedViolation"
+            },
+            "title": "Violations Fixed",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "too_long",
+                "weak_verb"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "placeholders",
+          "violations_fixed",
+          "warnings"
+        ],
+        "title": "BulletProposal",
+        "type": "object"
+      },
+      "BulletsRequest": {
+        "properties": {
+          "input": {
+            "discriminator": {
+              "mapping": {
+                "github": "#/components/schemas/GitHubInput",
+                "qa": "#/components/schemas/QAInput",
+                "text": "#/components/schemas/TextInput"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextInput"
+              },
+              {
+                "$ref": "#/components/schemas/GitHubInput"
+              },
+              {
+                "$ref": "#/components/schemas/QAInput"
+              }
+            ],
+            "title": "Input"
+          },
+          "item_id": {
+            "description": "Id of a project, internship or position",
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "item_id",
+          "input"
+        ],
+        "title": "BulletsRequest",
+        "type": "object"
+      },
+      "BulletsResponse": {
+        "properties": {
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/BulletProposal"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Bullets",
+            "type": "array"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullets"
+        ],
+        "title": "BulletsResponse",
         "type": "object"
       },
       "CGPAGrade": {
@@ -318,6 +598,178 @@
           "detail"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FixedViolation": {
+        "properties": {
+          "action": {
+            "enum": [
+              "replaced",
+              "removed",
+              "flagged"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "tech"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "term",
+          "action"
+        ],
+        "title": "FixedViolation",
+        "type": "object"
+      },
+      "GitHubContextResponse": {
+        "properties": {
+          "commits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Commits",
+            "type": "array"
+          },
+          "default_branch": {
+            "title": "Default Branch",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "head_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Sha"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Languages",
+            "type": "object"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "prompt_text": {
+            "title": "Prompt Text",
+            "type": "string"
+          },
+          "readme": {
+            "title": "Readme",
+            "type": "string"
+          },
+          "readme_truncated": {
+            "title": "Readme Truncated",
+            "type": "boolean"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "top_level": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Top Level",
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo",
+          "url",
+          "private",
+          "default_branch",
+          "head_sha",
+          "description",
+          "topics",
+          "languages",
+          "top_level",
+          "commits",
+          "readme",
+          "readme_truncated",
+          "prompt_text"
+        ],
+        "title": "GitHubContextResponse",
+        "type": "object"
+      },
+      "GitHubInput": {
+        "additionalProperties": false,
+        "description": "A repo URL. Its README, languages, files and commits become the facts (T3.5).",
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional: your part in it, results",
+            "title": "Notes"
+          },
+          "type": {
+            "const": "github",
+            "default": "github",
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "GitHubInput",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -715,6 +1167,51 @@
         "title": "Project",
         "type": "object"
       },
+      "QAInput": {
+        "additionalProperties": false,
+        "description": "Guided questions for users who find a blank text box hard (T3.5).",
+        "properties": {
+          "numbers": {
+            "default": "",
+            "description": "Any numbers: users, speed...",
+            "maxLength": 500,
+            "title": "Numbers",
+            "type": "string"
+          },
+          "result": {
+            "default": "",
+            "description": "What happened because of it?",
+            "maxLength": 1000,
+            "title": "Result",
+            "type": "string"
+          },
+          "tech": {
+            "default": "",
+            "description": "Which tools and languages?",
+            "maxLength": 500,
+            "title": "Tech",
+            "type": "string"
+          },
+          "type": {
+            "const": "qa",
+            "default": "qa",
+            "title": "Type",
+            "type": "string"
+          },
+          "what": {
+            "description": "What did you build?",
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "QAInput",
+        "type": "object"
+      },
       "ResumeCreateRequest": {
         "properties": {
           "data": {
@@ -1070,6 +1567,24 @@
         "title": "SkillCategory",
         "type": "object"
       },
+      "Span": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Span",
+        "type": "object"
+      },
       "TemplateSummary": {
         "properties": {
           "ats": {
@@ -1131,6 +1646,97 @@
         "title": "TemplateSummary",
         "type": "object"
       },
+      "TextInput": {
+        "additionalProperties": false,
+        "description": "Free text: \"Built a RAG chatbot for sports queries using LangChain and Pathway\".",
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TextInput",
+        "type": "object"
+      },
+      "TransformRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "regenerate",
+              "shorter",
+              "more_technical"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "bullet_text": {
+            "maxLength": 400,
+            "minLength": 10,
+            "title": "Bullet Text",
+            "type": "string"
+          },
+          "generation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The generation the bullet came from, so the same facts are used",
+            "title": "Generation Id"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "item_id",
+          "bullet_text",
+          "action"
+        ],
+        "title": "TransformRequest",
+        "type": "object"
+      },
+      "TransformResponse": {
+        "properties": {
+          "bullet": {
+            "$ref": "#/components/schemas/BulletProposal"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullet"
+        ],
+        "title": "TransformResponse",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1179,6 +1785,282 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/bullets": {
+      "post": {
+        "description": "Three fact-checked bullet proposals for one project, internship or position.\n\nNumbers the user did not give become `[X%]` / `[X]` placeholders. Technologies the\nuser did not mention are removed. Save accepted bullets with `PUT /resumes/{id}/data`.",
+        "operationId": "generate_bullets_api_v1_ai_bullets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulletsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Generate Bullets",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/bullets/transform": {
+      "post": {
+        "description": "Rewrite one bullet: `regenerate` (a different one), `shorter`, or `more_technical`.\n\nThe result goes through the same fact check as `/ai/bullets`. `shorter` always returns\nfewer characters than `bullet_text`, or a 502 if the model could not manage it.",
+        "operationId": "transform_bullet_api_v1_ai_bullets_transform_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Transform Bullet",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/events": {
+      "post": {
+        "description": "What the user did with one proposed bullet. Feeds `GET /metrics/ai` (T3.7).",
+        "operationId": "record_bullet_event_api_v1_ai_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Generation not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad bullet_index or missing final_text"
+          }
+        },
+        "summary": "Record Bullet Event",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/github/context": {
+      "get": {
+        "description": "Debug view of a repo's context. `prompt_text` is the exact block sent to the model.",
+        "operationId": "github_context_api_v1_github_context_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "examples": [
+                "https://github.com/owner/repo"
+              ],
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubContextResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Repo not found, or private without access"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not a GitHub repository URL"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub rate limit reached or unavailable"
+          }
+        },
+        "summary": "Github Context",
+        "tags": [
+          "github"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -1207,6 +2089,52 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/metrics/ai": {
+      "get": {
+        "description": "Acceptance rate of AI bullets (gate M3: >= 0.7) and how often the fact check fired.\n\n`acceptance_rate` = bullets kept as generated or after a light edit, divided by bullets\nthe user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.",
+        "operationId": "ai_metrics_api_v1_metrics_ai_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIMetricsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Metrics",
+        "tags": [
+          "metrics"
         ]
       }
     },

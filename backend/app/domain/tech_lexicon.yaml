@@ -1,0 +1,646 @@
+# Curated tech lexicon for the fact checker (HLD §7.3).
+#
+# `terms`: canonical name -> aliases. Matching is case-insensitive and on word boundaries, so
+# "postgres" in the input and "PostgreSQL" in a bullet count as the same technology.
+# Groups are only for humans; the loader flattens them.
+#
+# `exact_case`: names or aliases that are also ordinary English words or letters ("Go",
+# "React", "R", "Spark"). In a bullet they count only when written exactly like this, so
+# "react to alerts" is not React. Other spellings of the same term (e.g. "Golang") still
+# match in any case.
+#
+# Leave out generic concepts (API, REST, database, microservices): a bullet may say those
+# without inventing a fact. Add a term when the eval set (T3.9) shows the model inventing it.
+
+terms:
+  languages:
+    Python: [python3]
+    Java: []
+    JavaScript: [JS, ECMAScript]
+    TypeScript: [TS]
+    C: []
+    C++: [cpp]
+    C#: [csharp]
+    Go: [Golang]
+    Rust: []
+    Ruby: []
+    PHP: []
+    Kotlin: []
+    Swift: []
+    Objective-C: []
+    Scala: []
+    R: []
+    Julia: []
+    MATLAB: []
+    Perl: []
+    Lua: []
+    Haskell: []
+    Elixir: []
+    Erlang: []
+    Clojure: []
+    F#: []
+    Dart: []
+    Bash: [shell scripting]
+    PowerShell: []
+    SQL: []
+    PL/SQL: []
+    Solidity: []
+    Assembly: []
+    Verilog: []
+    VHDL: []
+    Fortran: []
+    COBOL: []
+    Zig: []
+    OCaml: []
+    Prolog: []
+    HTML: [HTML5]
+    CSS: [CSS3]
+    Sass: [SCSS]
+    WebAssembly: [Wasm]
+    CUDA: []
+    GraphQL: []
+    LaTeX: []
+
+  frontend:
+    React: [ReactJS, React.js]
+    React Native: []
+    Next.js: [NextJS]
+    Vue.js: [Vue, VueJS]
+    Nuxt: [Nuxt.js]
+    Angular: [AngularJS]
+    Svelte: [SvelteKit]
+    SolidJS: []
+    Remix: []
+    Gatsby: []
+    Astro: []
+    jQuery: []
+    Redux: [Redux Toolkit]
+    Zustand: []
+    MobX: []
+    TanStack Query: [React Query]
+    Tailwind CSS: [Tailwind, TailwindCSS]
+    Bootstrap: []
+    Material UI: [MUI]
+    shadcn/ui: [shadcn]
+    Chakra UI: []
+    Ant Design: []
+    Styled Components: [styled-components]
+    Three.js: [ThreeJS]
+    D3.js: [D3]
+    Chart.js: []
+    Webpack: []
+    Vite: []
+    Babel: []
+    ESLint: []
+    Prettier: []
+    Storybook: []
+    Flutter: []
+    Ionic: []
+    Electron: []
+    Tauri: []
+    Expo: []
+    Jetpack Compose: []
+    SwiftUI: []
+    Framer Motion: []
+    Figma: []
+    WebRTC: []
+    WebGL: []
+    PWA: [progressive web app]
+
+  backend:
+    Node.js: [Node, NodeJS]
+    Deno: []
+    Bun: []
+    Express: [Express.js, ExpressJS]
+    NestJS: []
+    Fastify: []
+    Koa: []
+    Django: []
+    Django REST Framework: [DRF]
+    Flask: []
+    FastAPI: []
+    Starlette: []
+    Pydantic: []
+    SQLAlchemy: []
+    Alembic: []
+    Celery: []
+    Spring: []
+    Spring Boot: []
+    Hibernate: []
+    Ruby on Rails: [Rails]
+    Laravel: []
+    Symfony: []
+    ASP.NET: [ASP.NET Core]
+    .NET: [dotnet, .NET Core]
+    Gin: []
+    Fiber: []
+    Actix: []
+    Axum: []
+    Phoenix: []
+    Prisma: []
+    Sequelize: []
+    TypeORM: []
+    Drizzle: []
+    Mongoose: []
+    tRPC: []
+    gRPC: []
+    Protocol Buffers: [protobuf]
+    Socket.IO: []
+    WebSocket: [WebSockets, websocket]
+    OAuth: [OAuth2, OAuth 2.0]
+    JWT: [JSON Web Token]
+    OpenAPI: [Swagger]
+    Postman: []
+    Nginx: []
+    Apache Tomcat: [Tomcat]
+    Gunicorn: []
+    Uvicorn: []
+    Kong: []
+    Envoy: []
+    Keycloak: []
+    Auth0: []
+    Clerk: []
+    Stripe: []
+    Razorpay: []
+    Twilio: []
+    SendGrid: []
+    Pusher: []
+    Strapi: []
+    Supabase: []
+    Firebase: [Firestore]
+    Appwrite: []
+    PocketBase: []
+    Hasura: []
+
+  data:
+    PostgreSQL: [Postgres]
+    MySQL: []
+    MariaDB: []
+    SQLite: []
+    Oracle Database: [Oracle DB]
+    Microsoft SQL Server: [MSSQL, SQL Server]
+    MongoDB: [Mongo]
+    Redis: []
+    Memcached: []
+    Cassandra: []
+    ScyllaDB: []
+    DynamoDB: []
+    Couchbase: []
+    CouchDB: []
+    Neo4j: []
+    ArangoDB: []
+    InfluxDB: []
+    TimescaleDB: []
+    ClickHouse: []
+    Elasticsearch: [Elastic]
+    OpenSearch: []
+    Solr: []
+    Snowflake: []
+    BigQuery: []
+    Redshift: []
+    Databricks: []
+    Delta Lake: []
+    Apache Iceberg: [Iceberg]
+    Apache Kafka: [Kafka]
+    RabbitMQ: []
+    Apache Pulsar: []
+    NATS: []
+    ZeroMQ: [ZMQ]
+    Apache Spark: [Spark, PySpark]
+    Apache Flink: [Flink]
+    Apache Beam: []
+    Apache Airflow: [Airflow]
+    Apache Hadoop: [Hadoop, HDFS]
+    Apache Hive: [Hive]
+    Presto: []
+    Trino: []
+    dbt: []
+    Dagster: []
+    Prefect: []
+    Luigi: []
+    Pandas: []
+    Polars: []
+    NumPy: []
+    SciPy: []
+    Dask: []
+    Ray: []
+    DuckDB: []
+    Apache Arrow: [Arrow, PyArrow]
+    Parquet: []
+    Tableau: []
+    Power BI: []
+    Looker: []
+    Metabase: []
+    Superset: []
+    Excel: []
+    Matplotlib: []
+    Seaborn: []
+    Plotly: []
+    Streamlit: []
+    Gradio: []
+    Dash: []
+    Jupyter: [Jupyter Notebook, JupyterLab]
+    Google Colab: [Colab]
+    Kaggle: []
+    Pathway: []
+    Apache Druid: [Druid]
+    Debezium: []
+    Fivetran: []
+    Airbyte: []
+
+  ml:
+    PyTorch: [Torch]
+    TensorFlow: []
+    Keras: []
+    JAX: []
+    scikit-learn: [sklearn, scikit learn]
+    XGBoost: []
+    LightGBM: []
+    CatBoost: []
+    Hugging Face: [HuggingFace, Hugging Face Transformers]
+    Transformers: []
+    Sentence Transformers: [sentence-transformers, SBERT]
+    spaCy: []
+    NLTK: []
+    Gensim: []
+    OpenCV: [cv2]
+    Pillow: [PIL]
+    YOLO: [YOLOv5, YOLOv8, YOLOv11]
+    Detectron2: []
+    MediaPipe: []
+    ONNX: [ONNX Runtime]
+    TensorRT: []
+    OpenVINO: []
+    TFLite: [TensorFlow Lite]
+    Core ML: [CoreML]
+    MLflow: []
+    Weights & Biases: [W&B, wandb]
+    DVC: []
+    Kubeflow: []
+    SageMaker: [Amazon SageMaker]
+    Vertex AI: []
+    Optuna: []
+    LangChain: []
+    LangGraph: []
+    LlamaIndex: []
+    Haystack: []
+    DSPy: []
+    CrewAI: []
+    AutoGen: []
+    OpenAI: [OpenAI API, ChatGPT]
+    GPT: [GPT-3, GPT-3.5, GPT-4, GPT-4o]
+    Claude: [Anthropic]
+    Gemini: [Gemini API]
+    Llama: [LLaMA, Llama 2, Llama 3]
+    Mistral: [Mixtral]
+    BERT: [RoBERTa, DistilBERT]
+    T5: []
+    CLIP: []
+    Stable Diffusion: []
+    Whisper: []
+    Ollama: []
+    vLLM: []
+    llama.cpp: []
+    FAISS: []
+    Pinecone: []
+    Weaviate: []
+    Milvus: []
+    Qdrant: []
+    Chroma: [ChromaDB]
+    pgvector: []
+    RAG: [retrieval-augmented generation, retrieval augmented generation]
+    LLM: [LLMs, large language model, large language models]
+    LoRA: [QLoRA]
+    PEFT: []
+    RLHF: []
+    CNN: [CNNs, convolutional neural network]
+    RNN: [RNNs]
+    LSTM: [LSTMs]
+    GRU: []
+    GAN: [GANs]
+    Transformer: [transformer model]
+    Vision Transformer: [ViT]
+    U-Net: [UNet]
+    ResNet: []
+    NLP: [natural language processing]
+    OCR: [optical character recognition]
+    Tesseract: []
+    Reinforcement Learning: []
+    Gymnasium: [OpenAI Gym]
+    Stable Baselines3: []
+
+  cloud_devops:
+    AWS: [Amazon Web Services]
+    Amazon EC2: [EC2]
+    Amazon S3: [S3]
+    AWS Lambda: [Lambda]
+    Amazon RDS: [RDS]
+    Amazon ECS: [ECS]
+    Amazon EKS: [EKS]
+    Amazon SQS: [SQS]
+    Amazon SNS: [SNS]
+    Amazon CloudFront: [CloudFront]
+    Amazon Route 53: [Route 53]
+    AWS Fargate: [Fargate]
+    AWS Amplify: [Amplify]
+    Amazon Bedrock: [Bedrock]
+    Amazon Cognito: [Cognito]
+    AWS CloudFormation: [CloudFormation]
+    AWS CDK: []
+    Amazon Kinesis: [Kinesis]
+    Google Cloud: [GCP, Google Cloud Platform]
+    Cloud Run: []
+    Google Kubernetes Engine: [GKE]
+    App Engine: []
+    Cloud Functions: []
+    Microsoft Azure: [Azure]
+    Azure Functions: []
+    AKS: []
+    DigitalOcean: []
+    Heroku: []
+    Vercel: []
+    Netlify: []
+    Render: []
+    Railway: []
+    Fly.io: []
+    Cloudflare: [Cloudflare Workers]
+    Linode: []
+    Oracle Cloud: [OCI]
+    Docker: [Docker Compose, Dockerfile]
+    Podman: []
+    Kubernetes: [K8s]
+    Helm: []
+    Argo CD: [ArgoCD]
+    Istio: []
+    Linkerd: []
+    Terraform: []
+    Pulumi: []
+    Ansible: []
+    Puppet: []
+    Chef: []
+    Vagrant: []
+    Packer: []
+    HashiCorp Vault: []
+    Consul: []
+    Nomad: []
+    Jenkins: []
+    GitHub Actions: []
+    GitLab CI: [GitLab CI/CD]
+    CircleCI: []
+    Travis CI: []
+    Bitbucket Pipelines: []
+    CI/CD: []
+    Prometheus: []
+    Grafana: []
+    Loki: []
+    Jaeger: []
+    OpenTelemetry: [OTel]
+    Datadog: []
+    New Relic: []
+    Sentry: []
+    ELK Stack: [ELK]
+    Kibana: []
+    Logstash: []
+    Fluentd: []
+    PagerDuty: []
+    Linux: [Ubuntu, Debian, CentOS, Arch Linux]
+    Unix: []
+    Windows Server: []
+    systemd: []
+    Git: []
+    GitHub: []
+    GitLab: []
+    Bitbucket: []
+    Jira: []
+    Confluence: []
+    Notion: []
+    Slack API: []
+    Discord API: [discord.py]
+    Telegram Bot API: []
+    Selenium: []
+    Playwright: []
+    Puppeteer: []
+    Cypress: []
+    Jest: []
+    Vitest: []
+    Mocha: []
+    pytest: [PyTest]
+    JUnit: []
+    Mockito: []
+    Testing Library: [React Testing Library]
+    k6: []
+    Locust: []
+    JMeter: [Apache JMeter]
+    SonarQube: []
+    Snyk: []
+    Burp Suite: []
+    Wireshark: []
+    Metasploit: []
+    Nmap: []
+    OWASP ZAP: []
+
+  systems_hardware:
+    Arduino: []
+    Raspberry Pi: []
+    ESP32: [ESP8266]
+    STM32: []
+    FreeRTOS: []
+    Zephyr: []
+    ROS: [ROS2, Robot Operating System]
+    Gazebo: []
+    MQTT: []
+    LoRaWAN: []
+    Modbus: []
+    CAN bus: []
+    FPGA: []
+    Xilinx Vivado: [Vivado]
+    Quartus: []
+    Simulink: []
+    LabVIEW: []
+    AutoCAD: []
+    SolidWorks: []
+    Fusion 360: []
+    ANSYS: []
+    Unity: []
+    Unreal Engine: [Unreal]
+    Godot: []
+    Blender: []
+    OpenGL: []
+    Vulkan: []
+    DirectX: []
+    SDL: []
+    Qt: []
+    GTK: []
+    LLVM: []
+    GCC: []
+    CMake: []
+    Make: [Makefile]
+    Gradle: []
+    Maven: []
+    npm: []
+    pnpm: []
+    Yarn: []
+    pip: []
+    uv: []
+    Poetry: []
+    Conda: [Anaconda, Miniconda]
+    Nix: []
+    WebSocket Secure: [WSS]
+    TCP/IP: [TCP, UDP]
+    HTTP/2: [HTTP/3, QUIC]
+    DNS: []
+    BGP: []
+    IPFS: []
+
+  web3:
+    Ethereum: []
+    Solana: []
+    Polygon: []
+    Bitcoin: []
+    Hardhat: []
+    Truffle: []
+    Foundry: []
+    Web3.js: []
+    Ethers.js: []
+    IPFS Pinata: [Pinata]
+    Chainlink: []
+    Hyperledger Fabric: [Hyperledger]
+
+  product_services:
+    Google Maps API: [Google Maps]
+    Mapbox: []
+    Leaflet: []
+    OpenStreetMap: []
+    Algolia: []
+    Shopify: []
+    WordPress: []
+    Contentful: []
+    Sanity: []
+    Zapier: []
+    n8n: []
+    Retool: []
+    Airtable: []
+    Google Sheets API: [Google Sheets]
+    Google Apps Script: []
+    Salesforce: []
+    SAP: []
+    Postman Newman: [Newman]
+
+exact_case:
+  - Go
+  - R
+  - C
+  - Rust
+  - Ruby
+  - Swift
+  - Dart
+  - Julia
+  - Assembly
+  - React
+  - Remix
+  - Astro
+  - Expo
+  - Electron
+  - Express
+  - Spring
+  - Flask
+  - Celery
+  - Gin
+  - Fiber
+  - Phoenix
+  - Drizzle
+  - Kong
+  - Envoy
+  - Clerk
+  - Stripe
+  - Pusher
+  - Redis
+  - Elasticsearch
+  - Solr
+  - Snowflake
+  - Presto
+  - Luigi
+  - Pandas
+  - Polars
+  - Dask
+  - Ray
+  - Dash
+  - Excel
+  - Pathway
+  - Claude
+  - Gemini
+  - Llama
+  - Mistral
+  - Whisper
+  - Chroma
+  - Render
+  - Railway
+  - Helm
+  - Puppet
+  - Chef
+  - Consul
+  - Nomad
+  - Jenkins
+  - Loki
+  - Sentry
+  - Notion
+  - Jest
+  - Mocha
+  - Locust
+  - Unity
+  - Godot
+  - Blender
+  - Make
+  - Yarn
+  - Poetry
+  - Nix
+  - Polygon
+  - Foundry
+  - Sanity
+  - Leaflet
+  - Arrow
+  - Bun
+  - Koa
+  - Vue
+  - Spark
+  - Hive
+  - Kinesis
+  - Lambda
+  - Bedrock
+  - Elastic
+  - Iceberg
+  - Mongo
+  - Node
+  - Torch
+  - Unreal
+  - Amplify
+  - Druid
+  - Tailwind
+  - Superset
+  - Ionic
+  - Storybook
+  - Prettier
+  - Pillow
+  - Haystack
+  - Packer
+  - Vagrant
+  - Confluence
+  - Selenium
+  - Cypress
+  - Playwright
+  - Puppeteer
+  - Maven
+  - Truffle
+  - Hardhat
+  - Chainlink
+  - SAP
+  - Mongoose
+  - Parquet
+  - Tableau
+  - CLIP
+  - Elixir
+  - Bash
+  - Cloud Functions
+  - Prefect
+  - Looker
+  - Fusion 360

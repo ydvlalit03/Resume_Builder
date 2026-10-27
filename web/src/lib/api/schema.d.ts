@@ -4,6 +4,92 @@
  */
 
 export interface paths {
+    "/api/v1/ai/bullets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Bullets
+         * @description Three fact-checked bullet proposals for one project, internship or position.
+         *
+         *     Numbers the user did not give become `[X%]` / `[X]` placeholders. Technologies the
+         *     user did not mention are removed. Save accepted bullets with `PUT /resumes/{id}/data`.
+         */
+        post: operations["generate_bullets_api_v1_ai_bullets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/bullets/transform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transform Bullet
+         * @description Rewrite one bullet: `regenerate` (a different one), `shorter`, or `more_technical`.
+         *
+         *     The result goes through the same fact check as `/ai/bullets`. `shorter` always returns
+         *     fewer characters than `bullet_text`, or a 502 if the model could not manage it.
+         */
+        post: operations["transform_bullet_api_v1_ai_bullets_transform_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Bullet Event
+         * @description What the user did with one proposed bullet. Feeds `GET /metrics/ai` (T3.7).
+         */
+        post: operations["record_bullet_event_api_v1_ai_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/github/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Context
+         * @description Debug view of a repo's context. `prompt_text` is the exact block sent to the model.
+         */
+        get: operations["github_context_api_v1_github_context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -13,6 +99,29 @@ export interface paths {
         };
         /** Health */
         get: operations["health_api_v1_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Metrics
+         * @description Acceptance rate of AI bullets (gate M3: >= 0.7) and how often the fact check fired.
+         *
+         *     `acceptance_rate` = bullets kept as generated or after a light edit, divided by bullets
+         *     the user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.
+         */
+        get: operations["ai_metrics_api_v1_metrics_ai_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -203,6 +312,54 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIMetricsResponse */
+        AIMetricsResponse: {
+            /** Acceptance Rate */
+            acceptance_rate: number | null;
+            /** Accepted As Is */
+            accepted_as_is: number;
+            /** Accepted Heavy Edit */
+            accepted_heavy_edit: number;
+            /** Accepted Light Edit */
+            accepted_light_edit: number;
+            /** Avg Latency Ms */
+            avg_latency_ms: number | null;
+            /** Bullets Generated */
+            bullets_generated: number;
+            /** Discarded */
+            discarded: number;
+            /** Generations */
+            generations: {
+                [key: string]: number;
+            };
+            /** Generations With Violations */
+            generations_with_violations: number;
+            /** Light Edit Min Similarity */
+            light_edit_min_similarity: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Number Violations */
+            number_violations: number;
+            /** Pending */
+            pending: number;
+            /** Regenerated */
+            regenerated: number;
+            /** Reprompted */
+            reprompted: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Tech Violations */
+            tech_violations: number;
+            /** Tokens In */
+            tokens_in: number;
+            /** Tokens Out */
+            tokens_out: number;
+            /** Window Days */
+            window_days: number;
+        };
         /** Achievement */
         Achievement: {
             /** Id */
@@ -243,6 +400,65 @@ export interface components {
             source: "ai" | "manual";
             /** Text */
             text: string;
+        };
+        /** BulletEventRequest */
+        BulletEventRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accepted" | "edited" | "regenerated" | "discarded";
+            /** Bullet Index */
+            bullet_index: number;
+            /**
+             * Final Text
+             * @description The text the user kept. Required for `edited`; optional for `accepted`.
+             */
+            final_text?: string | null;
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
+        };
+        /** BulletProposal */
+        BulletProposal: {
+            /**
+             * Placeholders
+             * @description [X%] / [X] spans the user must fill in
+             */
+            placeholders: components["schemas"]["Span"][];
+            /** Text */
+            text: string;
+            /** Violations Fixed */
+            violations_fixed: components["schemas"]["FixedViolation"][];
+            /** Warnings */
+            warnings: ("too_long" | "weak_verb")[];
+        };
+        /** BulletsRequest */
+        BulletsRequest: {
+            /** Input */
+            input: components["schemas"]["TextInput"] | components["schemas"]["GitHubInput"] | components["schemas"]["QAInput"];
+            /**
+             * Item Id
+             * @description Id of a project, internship or position
+             */
+            item_id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** BulletsResponse */
+        BulletsResponse: {
+            /** Bullets */
+            bullets: components["schemas"]["BulletProposal"][];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
         };
         /** CGPAGrade */
         CGPAGrade: {
@@ -317,6 +533,72 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        };
+        /** FixedViolation */
+        FixedViolation: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "replaced" | "removed" | "flagged";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "tech";
+            /** Term */
+            term: string;
+        };
+        /** GitHubContextResponse */
+        GitHubContextResponse: {
+            /** Commits */
+            commits: string[];
+            /** Default Branch */
+            default_branch: string;
+            /** Description */
+            description: string | null;
+            /** Head Sha */
+            head_sha: string | null;
+            /** Languages */
+            languages: {
+                [key: string]: number;
+            };
+            /** Owner */
+            owner: string;
+            /** Private */
+            private: boolean;
+            /** Prompt Text */
+            prompt_text: string;
+            /** Readme */
+            readme: string;
+            /** Readme Truncated */
+            readme_truncated: boolean;
+            /** Repo */
+            repo: string;
+            /** Top Level */
+            top_level: string[];
+            /** Topics */
+            topics: string[];
+            /** Url */
+            url: string;
+        };
+        /**
+         * GitHubInput
+         * @description A repo URL. Its README, languages, files and commits become the facts (T3.5).
+         */
+        GitHubInput: {
+            /**
+             * Notes
+             * @description Optional: your part in it, results
+             */
+            notes?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "github";
+            /** Url */
+            url: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -438,6 +720,40 @@ export interface components {
             start?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * QAInput
+         * @description Guided questions for users who find a blank text box hard (T3.5).
+         */
+        QAInput: {
+            /**
+             * Numbers
+             * @description Any numbers: users, speed...
+             * @default
+             */
+            numbers: string;
+            /**
+             * Result
+             * @description What happened because of it?
+             * @default
+             */
+            result: string;
+            /**
+             * Tech
+             * @description Which tools and languages?
+             * @default
+             */
+            tech: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qa";
+            /**
+             * What
+             * @description What did you build?
+             */
+            what: string;
         };
         /** ResumeCreateRequest */
         ResumeCreateRequest: {
@@ -572,6 +888,13 @@ export interface components {
             /** Items */
             items?: string[];
         };
+        /** Span */
+        Span: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+        };
         /** TemplateSummary */
         TemplateSummary: {
             /**
@@ -591,6 +914,50 @@ export interface components {
             thumbnail: string | null;
             /** Version */
             version: string;
+        };
+        /**
+         * TextInput
+         * @description Free text: "Built a RAG chatbot for sports queries using LangChain and Pathway".
+         */
+        TextInput: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+        };
+        /** TransformRequest */
+        TransformRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "regenerate" | "shorter" | "more_technical";
+            /** Bullet Text */
+            bullet_text: string;
+            /**
+             * Generation Id
+             * @description The generation the bullet came from, so the same facts are used
+             */
+            generation_id?: string | null;
+            /** Item Id */
+            item_id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** TransformResponse */
+        TransformResponse: {
+            bullet: components["schemas"]["BulletProposal"];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -614,6 +981,233 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    generate_bullets_api_v1_ai_bullets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulletsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulletsResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transform_bullet_api_v1_ai_bullets_transform_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransformRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_bullet_event_api_v1_ai_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulletEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Generation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad bullet_index or missing final_text */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    github_context_api_v1_github_context_get: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubContextResponse"];
+                };
+            };
+            /** @description Repo not found, or private without access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a GitHub repository URL */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description GitHub rate limit reached or unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -639,6 +1233,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    ai_metrics_api_v1_metrics_ai_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -6,9 +6,10 @@ import {
   EyeIcon,
   EyeOffIcon,
   PlusIcon,
+  SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { newId, type BulletForm, type ResumeForm } from "@/lib/resume-form";
 import { cn } from "@/lib/utils";
 
+import { AiEditorContext, AiPanel, type ItemPath } from "./ai-panel";
 import { useFieldError } from "./fields";
 
 /** The current template's one-line limit (meta.yaml `max_bullet_chars`, HLD §7.3). */
 export const MaxBulletCharsContext = createContext<number | null>(null);
+
+/** `[X%]` / `[X]`: a number the AI left for the user to fill in (HLD §7.3). */
+export const PLACEHOLDER_RE = /\[X%?\]/;
 
 type BulletsPath = `${"internships" | "projects" | "positions"}.${number}.bullets`;
 
@@ -27,6 +32,9 @@ export function BulletsField({ name }: { name: BulletsPath }) {
   const { control } = useFormContext<ResumeForm>();
   // keyName: our items already have an `id` field that must be saved as-is.
   const { fields, append, remove, move } = useFieldArray({ control, name, keyName: "key" });
+  const aiAvailable = useContext(AiEditorContext) !== null;
+  const [aiOpen, setAiOpen] = useState(false);
+  const itemPath = name.slice(0, -".bullets".length) as ItemPath;
 
   return (
     <div className="flex flex-col gap-2">
@@ -41,18 +49,39 @@ export function BulletsField({ name }: { name: BulletsPath }) {
           onRemove={() => remove(index)}
         />
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="self-start"
-        onClick={() =>
-          append({ id: newId("b"), text: "", hidden: false, source: "manual" } satisfies BulletForm)
-        }
-      >
-        <PlusIcon data-icon="inline-start" />
-        Add bullet
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            append({
+              id: newId("b"),
+              text: "",
+              hidden: false,
+              source: "manual",
+            } satisfies BulletForm)
+          }
+        >
+          <PlusIcon data-icon="inline-start" />
+          Add bullet
+        </Button>
+        {aiAvailable && !aiOpen && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setAiOpen(true)}>
+            <SparklesIcon data-icon="inline-start" />
+            Write with AI
+          </Button>
+        )}
+      </div>
+      {aiOpen && (
+        <AiPanel
+          itemPath={itemPath}
+          onClose={() => setAiOpen(false)}
+          onAccept={(text) =>
+            append({ id: newId("b"), text, hidden: false, source: "ai" } satisfies BulletForm)
+          }
+        />
+      )}
     </div>
   );
 }
@@ -76,6 +105,7 @@ function BulletRow({
   const hidden = useWatch({ control, name: `${name}.hidden` }) ?? false;
   const error = useFieldError(`${name}.text`);
   const tooLong = maxChars !== null && text.length > maxChars;
+  const needsNumber = PLACEHOLDER_RE.test(text);
 
   return (
     <div className="flex gap-2">
@@ -89,7 +119,13 @@ function BulletRow({
           {...register(`${name}.text`)}
         />
         <div className="flex justify-between gap-2 text-xs">
-          <span className="text-destructive">{error}</span>
+          {error ? (
+            <span className="text-destructive">{error}</span>
+          ) : needsNumber ? (
+            <span className="text-amber-700">Replace [X%] / [X] with your real number</span>
+          ) : (
+            <span />
+          )}
           <span
             className={cn("tabular-nums text-muted-foreground", tooLong && "text-amber-600")}
             title={tooLong ? "Longer than one line in this template" : undefined}

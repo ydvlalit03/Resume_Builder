@@ -1,0 +1,116 @@
+# Eval set for AI bullets (T3.9). Rerun after every prompt or model change:
+#   GITHUB_TOKEN=$(gh auth token) uv run python -m scripts.eval_bullets
+#
+# Every case is real input. Add your friends' projects here (text or qa cases are easiest)
+# and keep the set at 15-20 so runs stay cheap and comparable.
+#
+# Fields: id (unique), title (the project title on the resume), input (same shape as the
+# API: {type: text, text} | {type: github, url, notes?} | {type: qa, what, tech, result,
+# numbers}).
+#
+# Source: Lalit's public repos (github cases) and their own repo descriptions (text cases).
+cases:
+- id: travelos-ai-powered-multi-tenant-travel-crm-platform
+  title: TravelOS AI Powered Multi Tenant Travel CRM Platform
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/TravelOS-AI-Powered-Multi-Tenant-Travel-CRM-Platform
+- id: school-management-system
+  title: school management system
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/school_management_system
+- id: nifty-iv-surface
+  title: nifty iv surface
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/nifty-iv-surface
+- id: your-morning-buddy
+  title: Your Morning Buddy
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/Your-Morning-Buddy
+- id: you-tube-rag
+  title: You Tube RAG
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/You_Tube-RAG
+- id: travel-guide
+  title: Travel Guide
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/Travel-Guide
+- id: transformer--from-scratch
+  title: Transformer  From Scratch
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/Transformer--From-Scratch
+- id: salary-estimator
+  title: salary estimator
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/salary-estimator
+- id: my-job-searching-partner
+  title: My Job Searching Partner
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/My-Job-Searching-Partner
+- id: linkedin-comment-generator
+  title: linkedin comment generator
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/linkedin-comment-generator
+- id: linkdin-profile-matcher
+  title: LinkdIn Profile Matcher
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/LinkdIn-Profile-Matcher
+- id: go-issue-agent
+  title: go issue agent
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/go-issue-agent
+- id: geospatial-intel
+  title: Geospatial Intel
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/Geospatial-Intel
+- id: fantastic-jobs-api
+  title: fantastic jobs api
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/fantastic-jobs-api
+- id: dm-automator
+  title: dm automator
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/dm-automator
+- id: astro-ai
+  title: astro ai
+  input:
+    type: github
+    url: https://github.com/ydvlalit03/astro_ai
+- id: flight-delay-prediction-ml-text
+  title: Flight Delay Prediction ML
+  input:
+    type: text
+    text: Machine-learning project to analyze and predict airline flight delays — EDA, feature engineering,
+      SMOTE balancing, classification + regression, and SHAP explainability.
+- id: credit-card-default-prediction-text
+  title: Credit Card Default Prediction
+  input:
+    type: text
+    text: Predicts credit-card payment default with a full ML pipeline — data cleaning, EDA, feature engineering,
+      class-imbalance handling and model tuning for a business-relevant solution.
+- id: hrms-portal-text
+  title: hrms portal
+  input:
+    type: text
+    text: Modern HRMS employee & admin portal — attendance, payroll, recruitment, leave and employee-lifecycle
+      modules. Built with Next.js 16, TypeScript, Tailwind and Zustand on an ERPNext (Frappe) backend.
+- id: your-morning-buddy-text
+  title: Your Morning Buddy
+  input:
+    type: text
+    text: AI-powered personal morning assistant — daily motivational quote, real-time weather, personalized
+      news summaries and a smart day planner. Built with Streamlit and Google Gemini.

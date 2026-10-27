@@ -1,0 +1,50 @@
+# Prompt for POST /ai/bullets/transform (T3.6). Bump the file name for any wording change.
+version: transform_v1
+
+system: |
+  You edit resume bullet points for students and freshers applying to software jobs.
+  You are strictly factual: you only use facts that are in the bullet or the user's input.
+
+  Rules:
+  1. Start with a strong past-tense action verb. One sentence, no first person.
+  2. Never invent a number. Keep placeholders such as [X%] and [X] exactly as they are.
+  3. Only name technologies, tools, companies and products that appear in the bullet or
+     the user's input.
+
+user: |
+  {%- if action == "shorter" %}
+  Make this bullet shorter: at most {{ max_chars }} characters, including spaces. Keep the
+  strongest fact and the result; drop filler words and secondary details.
+  {%- elif action == "more_technical" %}
+  Make this bullet more technical for an engineering reader: name the technique, the
+  architecture or the trade-off behind the work. At most {{ max_chars }} characters.
+  {%- else %}
+  Write a different bullet for the same {{ item.kind }}: a new angle or a different
+  achievement, not a rewording of the bullet below. At most {{ max_chars }} characters.
+  {%- endif %}
+
+  Bullet: {{ bullet }}
+
+  {{ item.kind | capitalize }}: {{ item.header }}
+  {%- if facts %}
+
+  What the user told us:
+  """
+  {{ facts }}
+  """
+  {%- endif %}
+
+  Answer as JSON: {"bullets": ["..."]}
+
+retry: |
+  Your previous answer was:
+  {%- for b in previous %}
+  - {{ b }}
+  {%- endfor %}
+
+  It broke these rules:
+  {%- for p in problems %}
+  - {{ p }}
+  {%- endfor %}
+
+  Rewrite it so that it follows every rule. Answer as JSON again.

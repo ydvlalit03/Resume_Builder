@@ -25,7 +25,7 @@ DOC = r"\documentclass[11pt]{article}\begin{document}%s\end{document}"
 # the side channel the tests use to see what TeX could do inside the sandbox.
 PROBE = r"%s{a\newpage b}{a}"
 
-SECRET_ENV_NAMES = ("GEMINI_API_KEY", "GITHUB_TOKEN", "DATABASE_URL", "POSTGRES_PASSWORD")
+SECRET_ENV_NAMES = ("GROQ_API_KEY", "GITHUB_TOKEN", "DATABASE_URL", "POSTGRES_PASSWORD")
 
 
 def request(

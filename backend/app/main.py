@@ -7,9 +7,11 @@ import httpx2
 from fastapi import FastAPI
 
 from app.adapters.compiler_client import HttpCompilerClient
+from app.adapters.github_client import GITHUB_API_URL, GitHubClient
+from app.adapters.llm_client import GROQ_BASE_URL, GroqClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
+from app.api import ai, github, health, metrics, resumes, templates
 from app.api import compile as compile_api
-from app.api import health, resumes, templates
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
@@ -34,8 +36,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.compiler = HttpCompilerClient(compiler_http)
         app.state.pdf_cache = PdfCache(settings.pdf_cache_dir)
+        llm_http = httpx2.AsyncClient(base_url=GROQ_BASE_URL, timeout=settings.llm_timeout_s)
+        app.state.llm = build_llm_client(settings, llm_http)
+        github_http = build_github_http(settings)
+        app.state.github = GitHubClient(github_http)
         yield
         # Shutdown: close pooled connections cleanly.
+        await github_http.aclose()
+        await llm_http.aclose()
         await compiler_http.aclose()
         await app.state.engine.dispose()
 
@@ -47,7 +55,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(resumes.router, prefix=API_PREFIX)
     app.include_router(templates.router, prefix=API_PREFIX)
     app.include_router(compile_api.router, prefix=API_PREFIX)
+    app.include_router(ai.router, prefix=API_PREFIX)
+    app.include_router(github.router, prefix=API_PREFIX)
+    app.include_router(metrics.router, prefix=API_PREFIX)
     return app
+
+
+def build_llm_client(settings: Settings, http: httpx2.AsyncClient) -> LLMClient:
+    if settings.groq_api_key is None or not settings.groq_api_key.get_secret_value():
+        return UnconfiguredLLMClient()
+    return GroqClient(http, settings.groq_api_key.get_secret_value(), settings.llm_model)
+
+
+def build_github_http(settings: Settings) -> httpx2.AsyncClient:
+    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if settings.github_token is not None and settings.github_token.get_secret_value():
+        headers["Authorization"] = f"Bearer {settings.github_token.get_secret_value()}"
+    return httpx2.AsyncClient(base_url=GITHUB_API_URL, headers=headers, timeout=10.0)
 
 
 app = create_app()

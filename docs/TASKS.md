@@ -129,46 +129,48 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M3 — AI bullets (weeks 3–4)
 
-- [ ] **T3.1 LLM adapter** — HLD §7.3
-  `LLMClient` interface, `GeminiClient` (structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
+- [x] **T3.1 LLM adapter** — HLD §7.3
+  `LLMClient` interface, `GroqClient` (strict structured JSON output, timeout, retry with backoff), `FakeLLMClient` for tests. Log latency and tokens.
   🎯 Ports and adapters, dependency inversion, testing code that calls paid APIs without paying.
-  ✅ Unit tests use the fake. One manual smoke test hits Gemini.
+  ✅ Unit tests use the fake. One manual smoke test hits the real model (Groq).
+  ⏳ Smoke test pending a `GROQ_API_KEY`: `uv run python -m scripts.llm_smoke`.
 
-- [ ] **T3.2 Fact checker** — HLD §7.3
+- [x] **T3.2 Fact checker** — HLD §7.3
   Pure function `check(output_bullets, input_text) -> (fixed_bullets, violations)`. Number extraction + `[X%]` replacement. Tech lexicon with aliases.
   🎯 Writing deterministic guards around non-deterministic systems, regex, normalisation, golden tests.
   ✅ 30+ unit tests covering invented numbers, invented tech, aliases (`postgres` vs `PostgreSQL`), and numbers that are in the input (must be kept).
 
-- [ ] **T3.3 `POST /ai/bullets` from free text**
+- [x] **T3.3 `POST /ai/bullets` from free text**
   Prompt (in a versioned file), JSON schema, validate (exactly 3, ≤ `max_bullet_chars`, starts with a verb), fact-check, store in `ai_generations`, return placeholder spans.
   🎯 Prompt engineering, structured outputs, validation and retry.
   ✅ Input "Built a RAG chatbot for sports queries using LangChain and Pathway" → 3 bullets, no numbers except `[X%]`, only LangChain/Pathway/RAG as tech.
 
-- [ ] **T3.4 GitHub context fetcher + `GET /github/context`**
+- [x] **T3.4 GitHub context fetcher + `GET /github/context`**
   README (truncated), languages, top-level dirs, last 30 commits. Token auth, cache by HEAD sha, handle 404, private repos, and rate limits.
   🎯 Consuming third-party REST APIs, rate limits, caching, graceful errors.
   ✅ Works on 3 of your own repos and returns a clear error for a missing repo.
 
-- [ ] **T3.5 GitHub and Q&A input types**
+- [x] **T3.5 GitHub and Q&A input types**
   Extend `/ai/bullets` to `type: "github"` and `type: "qa"`.
   ✅ Bullets from a repo URL mention only tech present in the repo.
 
-- [ ] **T3.6 Per-bullet transforms**
+- [x] **T3.6 Per-bullet transforms**
   `POST /ai/bullets/transform` for regenerate / shorter / more_technical. Same fact check.
   ✅ "Shorter" always returns fewer characters.
 
-- [ ] **T3.7 Events + daily cap**
+- [x] **T3.7 Events + daily cap**
   `POST /ai/events`, a daily AI-call cap returning 429, and a small `GET /metrics/ai` (acceptance rate).
   🎯 Product metrics, rate limiting.
   ✅ Acceptance rate is computed from real events.
 
-- [ ] **T3.8 Frontend AI panel**
+- [x] **T3.8 Frontend AI panel**
   Input-type switcher, show 3 bullets, highlight `[X%]`, accept / edit / regenerate / shorter / more technical, send events. Accepted bullets save through the normal `PUT`.
   ✅ Full flow works end to end, and Export warns if `[X%]` remains.
 
-- [ ] **T3.9 Eval set**
+- [x] **T3.9 Eval set**
   15–20 real project descriptions + repos (yours and friends'). A script runs generation and reports fact-check violations and length failures. Rerun after each prompt change.
   🎯 Evaluating LLM features like tests, instead of judging by vibes.
+  ⏳ 20 cases from your public repos in `backend/evals/bullets/cases.yaml`; add friends' projects. First real run pending a `GROQ_API_KEY`: `GITHUB_TOKEN=$(gh auth token) uv run python -m scripts.eval_bullets`.
 
 **🚩 Gate M3: ≥ 70 % of AI bullets accepted with light or no edits.**
 
