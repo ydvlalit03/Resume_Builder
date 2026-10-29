@@ -92,3 +92,15 @@ jobs:
         run: pnpm typecheck
       - name: Build
         run: pnpm build
+
+  images:
+    # Production images build (T4.6). The compiler image is built by the compiler job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build api image
+        run: docker build -t resume-api:ci backend
+      - name: Build web image
+        run: docker build -t resume-web:ci --build-arg API_URL=http://api:8000 web
+      - name: API image starts and imports the app
+        run: docker run --rm resume-api:ci python -c "import app.main"

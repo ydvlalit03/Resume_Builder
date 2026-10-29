@@ -200,6 +200,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   Compose with `web`, `api`, `compiler`, `db`, `caddy` (TLS + basic auth). Internal network for the compiler. Nightly `pg_dump`. A deploy script or GitHub Action.
   🎯 Reverse proxies, TLS, production config, backups, deploying safely.
   ✅ Reachable over HTTPS behind basic auth, and a restored backup works.
+  ⏳ Stack, Caddy, backups, restore and `deploy/deploy.sh` done and checked locally (see `docs/deploy.md`). Needs a VPS and a domain to go live.
 
 - [x] **T4.7 Time-to-tailored-resume metric**
   Query `version_created` → `pdf_exported` duration.

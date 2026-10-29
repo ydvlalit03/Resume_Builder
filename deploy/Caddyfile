@@ -1,0 +1,31 @@
+# Reverse proxy (T4.6): HTTPS with automatic certificates, basic auth on everything.
+# The PRD has no login, but a public server without auth lets anyone spend the AI quota
+# and the compiler (HLD §11).
+{$DOMAIN} {
+	encode zstd gzip
+
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The API directly; everything else to the Next.js server.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
