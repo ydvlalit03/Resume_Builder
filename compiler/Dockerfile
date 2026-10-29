@@ -40,9 +40,11 @@ RUN set -eux; \
       tectonic --untrusted --chatter minimal --outdir /tmp/warmup "$f"; \
     done; \
     rm -rf /tmp/warmup; \
-    # Prove the cache is complete: compile again with the network path disabled.
+    # Prove the cache is complete for every template: compile again with no network.
     mkdir -p /tmp/check; \
-    tectonic --untrusted --only-cached --chatter minimal --outdir /tmp/check /opt/warmup/jake_ats__lalit.tex; \
+    for f in /opt/warmup/*.tex; do \
+      tectonic --untrusted --only-cached --chatter minimal --outdir /tmp/check "$f"; \
+    done; \
     rm -rf /tmp/check
 
 # The cache is read-only at runtime, even for the compiler user.

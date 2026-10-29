@@ -1,0 +1,10 @@
+id: modern_ats
+name: Modern (ATS)
+ats: safe
+# Bump on every change to template.tex.j2: it is part of the PDF cache key (HLD §6.2, §13.7).
+version: "1.0.0"
+# Sans-serif at 10.5pt is a little wider per character than jake_ats; re-measure if the
+# layout changes (T1.7 method: longest bullet that still fits one line).
+max_bullet_chars: 100
+thumbnail: null
+description: Single-column sans-serif layout, left-aligned header, no tables. Text-selectable and ATS-safe.

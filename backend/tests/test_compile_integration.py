@@ -72,3 +72,20 @@ def test_health_reports_compiler_ok(real_client: TestClient) -> None:
     body = real_client.get("/api/v1/health").json()
 
     assert body["compiler"] == "ok"
+
+
+@pytest.mark.parametrize("fixture", ["lalit", "nasty"])
+@pytest.mark.parametrize("template_id", ["jake_ats", "modern_ats", "campus_classic"])
+def test_every_template_compiles_each_fixture_to_one_page(
+    real_client: TestClient, template_id: str, fixture: str
+) -> None:
+    data = json.loads((FIXTURES_DIR / f"{fixture}.json").read_text(encoding="utf-8"))
+    resume_id = real_client.post(
+        "/api/v1/resumes",
+        json={"title": "T", "role_label": "T", "template_id": template_id, "data": data},
+    ).json()["id"]
+
+    resp = real_client.post(f"/api/v1/resumes/{resume_id}/compile")
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["page_count"] == 1

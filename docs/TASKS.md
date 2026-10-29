@@ -185,7 +185,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
   `POST /resumes/{id}/duplicate` + UI. Log a `version_created` event.
   ✅ Duplicate "ML Engineer" → "Data Analyst", edit one, and the other is unchanged.
 
-- [ ] **T4.3 Second ATS template + campus template**
+- [x] **T4.3 Second ATS template + campus template**
   Campus template may use photo and tables, labelled "Not optimised".
   ✅ All 3 templates render `lalit.json` and `nasty.json` without errors (add to CI).
 
