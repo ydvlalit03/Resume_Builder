@@ -1,0 +1,11 @@
+id: campus_classic
+name: Campus classic
+# Tables and shaded headings, like many Indian campus placement formats. Looks familiar
+# to campus recruiters, but ATS parsers can read tables out of order: not for job portals.
+ats: not_optimised
+# Bump on every change to template.tex.j2: it is part of the PDF cache key (HLD §6.2, §13.7).
+version: "1.0.0"
+# 10pt with narrow margins fits a little more per line than jake_ats.
+max_bullet_chars: 110
+thumbnail: null
+description: Campus placement style with an education table and shaded section bars. Not optimised for ATS.

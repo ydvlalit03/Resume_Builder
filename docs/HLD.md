@@ -275,7 +275,7 @@ As built (T1.8):
 |--------|------|-----------------|
 | POST | `/ai/bullets` | `{ resume_id, item_id, input: { type: "text", text } \| { type: "github", url } \| { type: "qa", what, tech, result, numbers } }` → `{ generation_id, bullets: [{ text, placeholders: [{start,end}], violations_fixed: [...], warnings: [...] }] }` (exactly 3) |
 | POST | `/ai/bullets/transform` | `{ generation_id?, resume_id, item_id, bullet_text, action: "regenerate" \| "shorter" \| "more_technical" }` → `{ generation_id, bullet }` |
-| POST | `/ai/shorten` | `{ resume_id, bullet_ids: [...] }` → proposed shorter texts (user accepts) |
+| POST | `/ai/shorten` | `{ resume_id, bullet_ids: [...] }` → `{ generation_id, bullets: [{ bullet_id, original, proposal }], unchanged: [...] }`, every proposal shorter than its original (user accepts) |
 | POST | `/ai/events` | `{ generation_id, bullet_index, action }` → 204 |
 | GET | `/github/context?url=` | Debug: shows exactly what we feed the model from a repo |
 

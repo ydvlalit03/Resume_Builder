@@ -5,6 +5,7 @@ export const queryKeys = {
   resumes: ["resumes"] as const,
   resume: (id: string) => ["resumes", id] as const,
   templates: ["templates"] as const,
+  timeToExport: ["metrics", "time-to-export"] as const,
 };
 
 export function listResumes() {
@@ -49,4 +50,21 @@ export function transformBullet(body: Schemas["TransformRequest"]) {
 
 export function sendBulletEvent(body: Schemas["BulletEventRequest"]) {
   return unwrap(api.POST("/api/v1/ai/events", { body }));
+}
+
+export function duplicateResume(id: string, body: Schemas["ResumeDuplicateRequest"]) {
+  return unwrap(
+    api.POST("/api/v1/resumes/{resume_id}/duplicate", {
+      params: { path: { resume_id: id } },
+      body,
+    }),
+  );
+}
+
+export function getTimeToExport() {
+  return unwrap(api.GET("/api/v1/metrics/time-to-export"));
+}
+
+export function shortenBullets(body: Schemas["ShortenRequest"]) {
+  return unwrap(api.POST("/api/v1/ai/shorten", { body }));
 }

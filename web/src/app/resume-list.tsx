@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, FileTextIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, type Schemas } from "@/lib/api/client";
-import { deleteResume, listResumes, queryKeys } from "@/lib/api/queries";
+import { deleteResume, getTimeToExport, listResumes, queryKeys } from "@/lib/api/queries";
 
 import { CreateResumeDialog } from "./create-resume-dialog";
+import { DuplicateResumeDialog } from "./duplicate-resume-dialog";
 
 type ResumeSummary = Schemas["ResumeSummary"];
 
@@ -32,10 +33,13 @@ export function ResumeList() {
     queryFn: listResumes,
   });
   const [toDelete, setToDelete] = useState<ResumeSummary | null>(null);
+  const [toDuplicate, setToDuplicate] = useState<ResumeSummary | null>(null);
+  const titles = new Map((data ?? []).map((r) => [r.id, r.title]));
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-4">
+        <TailoringTime />
         <CreateResumeDialog />
       </div>
 
@@ -65,8 +69,20 @@ export function ResumeList() {
                 <span className="block truncate text-xs text-muted-foreground">
                   {resume.role_label} · {resume.template_id} · updated{" "}
                   {updatedFormat.format(new Date(resume.updated_at))}
+                  {resume.duplicated_from && titles.has(resume.duplicated_from) && (
+                    <> · copy of {titles.get(resume.duplicated_from)}</>
+                  )}
                 </span>
               </Link>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Duplicate ${resume.title}`}
+                title="Duplicate for another role"
+                onClick={() => setToDuplicate(resume)}
+              >
+                <CopyIcon />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -80,8 +96,26 @@ export function ResumeList() {
         </ul>
       )}
 
+      <DuplicateResumeDialog resume={toDuplicate} onClose={() => setToDuplicate(null)} />
       <DeleteResumeDialog resume={toDelete} onClose={() => setToDelete(null)} />
     </section>
+  );
+}
+
+/** Gate M4: median minutes from Duplicate to the first export, against the 15 min target. */
+function TailoringTime() {
+  const { data } = useQuery({ queryKey: queryKeys.timeToExport, queryFn: getTimeToExport });
+  if (!data || data.median_minutes == null) return <span />;
+  const onTarget = data.median_minutes < data.target_minutes;
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="tailoring-time">
+      Tailoring time: median{" "}
+      <span className={onTarget ? "font-medium text-emerald-700" : "font-medium text-amber-700"}>
+        {data.median_minutes} min
+      </span>{" "}
+      over {data.exported} exported cop{data.exported === 1 ? "y" : "ies"} (target under{" "}
+      {data.target_minutes} min)
+    </p>
   );
 }
 

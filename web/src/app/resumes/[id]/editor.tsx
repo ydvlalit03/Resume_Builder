@@ -7,7 +7,9 @@ import { useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AiEditorContext } from "@/components/editor/ai-panel";
+import { LayoutSection } from "@/components/editor/layout-section";
 import { MaxBulletCharsContext } from "@/components/editor/bullets-field";
+import { ShortenWithAi } from "@/components/editor/shorten-with-ai";
 import { ExportButton } from "@/components/editor/export-button";
 import { SaveStatusBadge } from "@/components/editor/save-status";
 import { TemplatePicker } from "@/components/editor/template-picker";
@@ -43,6 +45,7 @@ const TABS = [
   { value: "skills", label: "Skills", Section: SkillsSection },
   { value: "achievements", label: "Achievements", Section: AchievementsSection },
   { value: "interests", label: "Interests", Section: InterestsSection },
+  { value: "layout", label: "Layout", Section: LayoutSection },
 ] as const;
 
 export function Editor({ id }: { id: string }) {
@@ -201,6 +204,7 @@ function EditorForm({ resume }: { resume: ResumeResponse }) {
                   error={compile.error}
                   compiling={compile.compiling}
                   onRefresh={() => void refresh()}
+                  overflowAction={(longest) => <ShortenWithAi bullets={longest} />}
                 />
               </aside>
             </div>

@@ -24,3 +24,7 @@ node_modules/
 
 # Local runtime data (PDF cache)
 backend/var/
+
+# Production secrets and backups (deploy/)
+deploy/.env
+deploy/backups/

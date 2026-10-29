@@ -12,29 +12,15 @@ test.afterEach(async ({ request }) => {
   await deleteResume(request, id);
 });
 
-// The backend ships one template until T4.3, so a second one is mocked here: the test
-// proves the UI flow (PATCH only the template id, keep the data, recompile at once).
-const CAMPUS = {
-  id: "campus_mock",
-  name: "Campus (mock)",
-  ats: "not_optimised",
-  version: "0.0.1",
-  max_bullet_chars: 90,
-  thumbnail: null,
-  description: "Two-column campus placement format.",
-};
-
-test("switching template patches only the template and keeps the data (T2.5)", async ({ page }) => {
-  await page.route("**/api/v1/templates", async (route) => {
-    const real = await (await route.fetch()).json();
-    await route.fulfill({ json: [...real, CAMPUS] });
-  });
+test("switching template patches only the template and keeps the data (T2.5, T4.3)", async ({
+  page,
+  request,
+}) => {
   let patchBody: unknown = null;
-  await page.route(`**/api/v1/resumes/${id}`, async (route) => {
-    if (route.request().method() !== "PATCH") return route.fallback();
-    patchBody = route.request().postDataJSON();
-    const current = await getResume(page.request, id);
-    await route.fulfill({ json: { ...current, template_id: CAMPUS.id } });
+  page.on("request", (req) => {
+    if (req.method() === "PATCH" && req.url().endsWith(`/api/v1/resumes/${id}`)) {
+      patchBody = req.postDataJSON();
+    }
   });
   let compilesAfterSwitch = 0;
   await page.route("**/api/v1/resumes/*/compile", async (route) => {
@@ -45,6 +31,7 @@ test("switching template patches only the template and keeps the data (T2.5)", a
   await page.goto(`/resumes/${id}`);
   await page.getByLabel("Location").fill("Kept across templates");
   await expectSaved(page);
+  const before = await getResume(request, id);
 
   await page.getByRole("button", { name: /Jake's Resume/ }).click();
   const dialog = page.getByRole("dialog");
@@ -52,18 +39,25 @@ test("switching template patches only the template and keeps the data (T2.5)", a
     "aria-checked",
     "true",
   );
-  await expect(dialog.getByText("ATS safe")).toBeVisible();
-  await expect(dialog.getByText("Not optimised for ATS")).toBeVisible();
+  // Three real templates: two ATS-safe, one campus format that is not.
+  await expect(dialog.getByRole("radio")).toHaveCount(3);
+  await expect(dialog.getByText("ATS safe")).toHaveCount(2);
+  await expect(dialog.getByRole("radio", { name: /Campus classic/ })).toContainText(
+    "Not optimised for ATS",
+  );
 
-  await dialog.getByRole("radio", { name: /Campus \(mock\)/ }).click();
+  await dialog.getByRole("radio", { name: /Campus classic/ }).click();
   await expect(dialog).toBeHidden();
 
-  expect(patchBody).toEqual({ template_id: CAMPUS.id });
-  await expect(page.getByRole("button", { name: /Campus \(mock\)/ })).toBeVisible();
+  await expect.poll(() => patchBody).toEqual({ template_id: "campus_classic" });
+  await expect(page.getByRole("button", { name: /Campus classic/ })).toBeVisible();
   await expect(page.getByLabel("Location")).toHaveValue("Kept across templates");
-  await expect.poll(() => compilesAfterSwitch, { timeout: 1500 }).toBeGreaterThan(0);
+  await expect.poll(() => compilesAfterSwitch, { timeout: 3000 }).toBeGreaterThan(0);
+  const after = await getResume(request, id);
+  expect(after.template_id).toBe("campus_classic");
+  expect(after.data).toEqual(before.data);
 
-  // The new template's line limit drives the bullet counters.
+  // The new template's line limit (campus_classic: 110) drives the bullet counters.
   await page.getByRole("tab", { name: "Projects" }).click();
-  await expect(page.getByText(/\/ 90$/).first()).toBeVisible();
+  await expect(page.getByText(/\/ 110$/).first()).toBeVisible();
 });

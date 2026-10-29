@@ -178,14 +178,14 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M4 — Polish + dogfood (week 5)
 
-- [ ] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
+- [x] **T4.1 Overflow check + Shorten with AI (F6)** — HLD §7.4
   ✅ An overflowing resume shows the banner with the 3 longest bullets, and the shorten loop brings it to 1 page.
 
-- [ ] **T4.2 Duplicate versions (F7)**
+- [x] **T4.2 Duplicate versions (F7)**
   `POST /resumes/{id}/duplicate` + UI. Log a `version_created` event.
   ✅ Duplicate "ML Engineer" → "Data Analyst", edit one, and the other is unchanged.
 
-- [ ] **T4.3 Second ATS template + campus template**
+- [x] **T4.3 Second ATS template + campus template**
   Campus template may use photo and tables, labelled "Not optimised".
   ✅ All 3 templates render `lalit.json` and `nasty.json` without errors (add to CI).
 
@@ -193,15 +193,16 @@ Legend: 🎯 = what you will learn · ✅ = done when
   Run each ATS-safe template through 2–3 checkers. Record results in `docs/ats-results.md`.
   ✅ All sections and contact fields extracted.
 
-- [ ] **T4.5 Section reorder & hide (F8, P2)**
+- [x] **T4.5 Section reorder & hide (F8, P2)**
   Uses `layout` in the data. Drag to reorder in the UI.
 
 - [ ] **T4.6 Deploy to VPS**
   Compose with `web`, `api`, `compiler`, `db`, `caddy` (TLS + basic auth). Internal network for the compiler. Nightly `pg_dump`. A deploy script or GitHub Action.
   🎯 Reverse proxies, TLS, production config, backups, deploying safely.
   ✅ Reachable over HTTPS behind basic auth, and a restored backup works.
+  ⏳ Stack, Caddy, backups, restore and `deploy/deploy.sh` done and checked locally (see `docs/deploy.md`). Needs a VPS and a domain to go live.
 
-- [ ] **T4.7 Time-to-tailored-resume metric**
+- [x] **T4.7 Time-to-tailored-resume metric**
   Query `version_created` → `pdf_exported` duration.
   ✅ A number you can compare against the < 15 min target.
 

@@ -176,6 +176,12 @@ class MetricRepository:
         await self.session.flush()
         return event
 
+    async def events_since(self, since: datetime, names: list[str]) -> list[MetricEvent]:
+        stmt = select(MetricEvent).where(
+            MetricEvent.created_at >= since, MetricEvent.name.in_(names)
+        )
+        return list((await self.session.execute(stmt.order_by(MetricEvent.created_at))).scalars())
+
     async def list_for_resume(
         self, resume_id: uuid.UUID, name: str | None = None
     ) -> list[MetricEvent]:

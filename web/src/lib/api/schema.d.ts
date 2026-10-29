@@ -70,6 +70,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/shorten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shorten Bullets
+         * @description Shorter versions of the resume's longest bullets when it overflows one page (F6).
+         *
+         *     Every proposal is shorter than its original and fact-checked against it. Nothing is
+         *     saved: the user accepts proposals and saves through `PUT /resumes/{id}/data`.
+         */
+        post: operations["shorten_bullets_api_v1_ai_shorten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github/context": {
         parameters: {
             query?: never;
@@ -122,6 +145,26 @@ export interface paths {
          *     the user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.
          */
         get: operations["ai_metrics_api_v1_metrics_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/time-to-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Time To Tailored Resume
+         * @description Minutes from creating a version to its first PDF export (gate M4: < 15 min).
+         */
+        get: operations["time_to_tailored_resume_api_v1_metrics_time_to_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -239,6 +282,29 @@ export interface paths {
          */
         put: operations["update_resume_data_api_v1_resumes__resume_id__data_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resumes/{resume_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Resume
+         * @description Copy a resume into a new, independent version (F7), e.g. "ML Engineer" -> "Data Analyst".
+         *
+         *     Data and template are copied; later edits to either never affect the other. Records a
+         *     `version_created` event, the start of the time-to-tailored-resume metric (T4.7).
+         */
+        post: operations["duplicate_resume_api_v1_resumes__resume_id__duplicate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -800,6 +866,19 @@ export interface components {
              */
             version: number;
         };
+        /** ResumeDuplicateRequest */
+        ResumeDuplicateRequest: {
+            /**
+             * Role Label
+             * @example Data Analyst
+             */
+            role_label: string;
+            /**
+             * Title
+             * @example Data Analyst
+             */
+            title: string;
+        };
         /** ResumeMetadataUpdateRequest */
         ResumeMetadataUpdateRequest: {
             /** Role Label */
@@ -817,6 +896,8 @@ export interface components {
              */
             created_at: string;
             data: components["schemas"]["ResumeData"];
+            /** Duplicated From */
+            duplicated_from?: string | null;
             /**
              * Id
              * Format: uuid
@@ -845,6 +926,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duplicated From */
+            duplicated_from?: string | null;
             /**
              * Id
              * Format: uuid
@@ -878,6 +961,45 @@ export interface components {
             score: string;
             /** Year */
             year: number;
+        };
+        /** ShortenProposal */
+        ShortenProposal: {
+            /** Bullet Id */
+            bullet_id: string;
+            /** Original */
+            original: string;
+            proposal: components["schemas"]["BulletProposal"];
+        };
+        /** ShortenRequest */
+        ShortenRequest: {
+            /**
+             * Bullet Ids
+             * @description Usually the overflow's longest_bullets from POST /resumes/{id}/compile
+             */
+            bullet_ids: string[];
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
+        /** ShortenResponse */
+        ShortenResponse: {
+            /**
+             * Bullets
+             * @description Index here = bullet_index for events
+             */
+            bullets: components["schemas"]["ShortenProposal"][];
+            /**
+             * Generation Id
+             * Format: uuid
+             */
+            generation_id: string;
+            /**
+             * Unchanged
+             * @description Bullet ids the model could not make shorter
+             */
+            unchanged: string[];
         };
         /** SkillCategory */
         SkillCategory: {
@@ -928,6 +1050,25 @@ export interface components {
              */
             type: "text";
         };
+        /** TimeToExportResponse */
+        TimeToExportResponse: {
+            /** Exported */
+            exported: number;
+            /** Median Minutes */
+            median_minutes: number | null;
+            /** Not Exported */
+            not_exported: number;
+            /** P90 Minutes */
+            p90_minutes: number | null;
+            /** Target Minutes */
+            target_minutes: number;
+            /** Under Target */
+            under_target: number;
+            /** Versions */
+            versions: components["schemas"]["VersionTimingOut"][];
+            /** Window Days */
+            window_days: number;
+        };
         /** TransformRequest */
         TransformRequest: {
             /**
@@ -971,6 +1112,25 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionTimingOut */
+        VersionTimingOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicated */
+            duplicated: boolean;
+            /** Minutes To Export */
+            minutes_to_export: number | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Title */
+            title: string | null;
         };
     };
     responses: never;
@@ -1159,6 +1319,75 @@ export interface operations {
             };
         };
     };
+    shorten_bullets_api_v1_ai_shorten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortenResponse"];
+                };
+            };
+            /** @description Resume or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model's answer was unusable; retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured or provider unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     github_context_api_v1_github_context_get: {
         parameters: {
             query: {
@@ -1255,6 +1484,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    time_to_tailored_resume_api_v1_metrics_time_to_export_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                /** @description Only versions made with Duplicate, i.e. tailored copies */
+                duplicates_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeToExportResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1583,6 +1845,50 @@ export interface operations {
             };
             /** @description Stale version: reload, then retry */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_resume_api_v1_resumes__resume_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeDuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Resume not found or deleted */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

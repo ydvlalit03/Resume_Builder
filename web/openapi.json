@@ -1351,6 +1351,32 @@
         "title": "ResumeDataUpdateRequest",
         "type": "object"
       },
+      "ResumeDuplicateRequest": {
+        "properties": {
+          "role_label": {
+            "examples": [
+              "Data Analyst"
+            ],
+            "minLength": 1,
+            "title": "Role Label",
+            "type": "string"
+          },
+          "title": {
+            "examples": [
+              "Data Analyst"
+            ],
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "role_label"
+        ],
+        "title": "ResumeDuplicateRequest",
+        "type": "object"
+      },
       "ResumeMetadataUpdateRequest": {
         "properties": {
           "role_label": {
@@ -1403,6 +1429,18 @@
           "data": {
             "$ref": "#/components/schemas/ResumeData"
           },
+          "duplicated_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicated From"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1454,6 +1492,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duplicated_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicated From"
           },
           "id": {
             "format": "uuid",
@@ -1537,6 +1587,85 @@
           "year"
         ],
         "title": "Schooling",
+        "type": "object"
+      },
+      "ShortenProposal": {
+        "properties": {
+          "bullet_id": {
+            "title": "Bullet Id",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/BulletProposal"
+          }
+        },
+        "required": [
+          "bullet_id",
+          "original",
+          "proposal"
+        ],
+        "title": "ShortenProposal",
+        "type": "object"
+      },
+      "ShortenRequest": {
+        "properties": {
+          "bullet_ids": {
+            "description": "Usually the overflow's longest_bullets from POST /resumes/{id}/compile",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Bullet Ids",
+            "type": "array"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "bullet_ids"
+        ],
+        "title": "ShortenRequest",
+        "type": "object"
+      },
+      "ShortenResponse": {
+        "properties": {
+          "bullets": {
+            "description": "Index here = bullet_index for events",
+            "items": {
+              "$ref": "#/components/schemas/ShortenProposal"
+            },
+            "title": "Bullets",
+            "type": "array"
+          },
+          "generation_id": {
+            "format": "uuid",
+            "title": "Generation Id",
+            "type": "string"
+          },
+          "unchanged": {
+            "description": "Bullet ids the model could not make shorter",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchanged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generation_id",
+          "bullets",
+          "unchanged"
+        ],
+        "title": "ShortenResponse",
         "type": "object"
       },
       "SkillCategory": {
@@ -1669,6 +1798,71 @@
         "title": "TextInput",
         "type": "object"
       },
+      "TimeToExportResponse": {
+        "properties": {
+          "exported": {
+            "title": "Exported",
+            "type": "integer"
+          },
+          "median_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes"
+          },
+          "not_exported": {
+            "title": "Not Exported",
+            "type": "integer"
+          },
+          "p90_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Minutes"
+          },
+          "target_minutes": {
+            "title": "Target Minutes",
+            "type": "number"
+          },
+          "under_target": {
+            "title": "Under Target",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionTimingOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "target_minutes",
+          "versions",
+          "exported",
+          "not_exported",
+          "median_minutes",
+          "p90_minutes",
+          "under_target"
+        ],
+        "title": "TimeToExportResponse",
+        "type": "object"
+      },
       "TransformRequest": {
         "properties": {
           "action": {
@@ -1775,6 +1969,55 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionTimingOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicated": {
+            "title": "Duplicated",
+            "type": "boolean"
+          },
+          "minutes_to_export": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes To Export"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "resume_id",
+          "title",
+          "created_at",
+          "duplicated",
+          "minutes_to_export"
+        ],
+        "title": "VersionTimingOut",
         "type": "object"
       }
     }
@@ -1994,6 +2237,88 @@
         ]
       }
     },
+    "/api/v1/ai/shorten": {
+      "post": {
+        "description": "Shorter versions of the resume's longest bullets when it overflows one page (F6).\n\nEvery proposal is shorter than its original and fact-checked against it. Nothing is\nsaved: the user accepts proposals and saves through `PUT /resumes/{id}/data`.",
+        "operationId": "shorten_bullets_api_v1_ai_shorten_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume or item not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model's answer was unusable; retry"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured or provider unavailable"
+          }
+        },
+        "summary": "Shorten Bullets",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/github/context": {
       "get": {
         "description": "Debug view of a repo's context. `prompt_text` is the exact block sent to the model.",
@@ -2133,6 +2458,64 @@
           }
         },
         "summary": "Ai Metrics",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/v1/metrics/time-to-export": {
+      "get": {
+        "description": "Minutes from creating a version to its first PDF export (gate M4: < 15 min).",
+        "operationId": "time_to_tailored_resume_api_v1_metrics_time_to_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only versions made with Duplicate, i.e. tailored copies",
+            "in": "query",
+            "name": "duplicates_only",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Only versions made with Duplicate, i.e. tailored copies",
+              "title": "Duplicates Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeToExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time To Tailored Resume",
         "tags": [
           "metrics"
         ]
@@ -2560,6 +2943,70 @@
           }
         },
         "summary": "Update Resume Data",
+        "tags": [
+          "resumes"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resume_id}/duplicate": {
+      "post": {
+        "description": "Copy a resume into a new, independent version (F7), e.g. \"ML Engineer\" -> \"Data Analyst\".\n\nData and template are copied; later edits to either never affect the other. Records a\n`version_created` event, the start of the time-to-tailored-resume metric (T4.7).",
+        "operationId": "duplicate_resume_api_v1_resumes__resume_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeDuplicateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resume not found or deleted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duplicate Resume",
         "tags": [
           "resumes"
         ]
