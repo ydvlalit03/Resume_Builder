@@ -177,6 +177,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Resume
+         * @description How well a resume fits a job description, and why.
+         *
+         *     Each skill the JD asks for is *demonstrated* (a bullet, project or role names it: full
+         *     points), only *listed* in the skills section (0.75), or *missing*. Required skills
+         *     weigh 2, preferred 1. Only what the PDF prints counts: hidden bullets and sections
+         *     do not.
+         */
+        post: operations["match_resume_api_v1_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metrics/ai": {
         parameters: {
             query?: never;
@@ -833,6 +858,13 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** Text */
+            text: string;
+            /** Where */
+            where: string;
+        };
         /** FixedViolation */
         FixedViolation: {
             /**
@@ -966,6 +998,63 @@ export interface components {
             length: number;
             /** Text */
             text: string;
+        };
+        /** MatchCounts */
+        MatchCounts: {
+            /** Demonstrated */
+            demonstrated: number;
+            /** Listed */
+            listed: number;
+            /** Missing */
+            missing: number;
+        };
+        /** MatchRequest */
+        MatchRequest: {
+            /**
+             * Jd Text
+             * @description The job description
+             */
+            jd_text: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /**
+             * Use Llm
+             * @description false: tech lexicon only (no AI call, no daily-cap use)
+             * @default true
+             */
+            use_llm: boolean;
+        };
+        /** MatchResponse */
+        MatchResponse: {
+            counts: components["schemas"]["MatchCounts"];
+            /**
+             * Dropped
+             * @description AI skills discarded: their quote is not in the JD
+             */
+            dropped: string[];
+            /** Generation Id */
+            generation_id: string | null;
+            /** Llm Used */
+            llm_used: boolean;
+            /** Note */
+            note: string | null;
+            /** Points */
+            points: number;
+            /** Possible */
+            possible: number;
+            /**
+             * Score
+             * @description points / possible, 0-100
+             */
+            score: number;
+            /**
+             * Skills
+             * @description Missing first, then listed, then demonstrated
+             */
+            skills: components["schemas"]["SkillOut"][];
         };
         /** Overflow */
         Overflow: {
@@ -1255,6 +1344,40 @@ export interface components {
             id: string;
             /** Items */
             items?: string[];
+        };
+        /** SkillOut */
+        SkillOut: {
+            /**
+             * Evidence
+             * @description Where the resume shows it (up to 3)
+             */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "required" | "preferred";
+            /**
+             * Jd Evidence
+             * @description The JD line or quote that asks for it
+             */
+            jd_evidence: string;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "lexicon" | "llm";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "demonstrated" | "listed" | "missing";
+            /** Weight */
+            weight: number;
         };
         /** Span */
         Span: {
@@ -1910,6 +2033,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    match_resume_api_v1_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

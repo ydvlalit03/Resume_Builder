@@ -10,7 +10,7 @@ from app.adapters.compiler_client import HttpCompilerClient
 from app.adapters.github_client import GITHUB_API_URL, GitHubClient
 from app.adapters.llm_client import GROQ_BASE_URL, GroqClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
-from app.api import ai, applications, github, health, metrics, resumes, templates
+from app.api import ai, applications, github, health, match, metrics, resumes, templates
 from app.api import compile as compile_api
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
@@ -59,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(github.router, prefix=API_PREFIX)
     app.include_router(metrics.router, prefix=API_PREFIX)
     app.include_router(applications.router, prefix=API_PREFIX)
+    app.include_router(match.router, prefix=API_PREFIX)
     return app
 
 

@@ -212,7 +212,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 ## M5 — Phase 2 (weeks 6–8) — HLD §10
 
-- [ ] **T5.1 JD skill extraction + `POST /match`** (explainable score)
+- [x] **T5.1 JD skill extraction + `POST /match`** (explainable score)
 - [ ] **T5.2 `POST /tailor` + proposal storage** (edits with paths, fact-checked)
 - [ ] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
 - [ ] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
