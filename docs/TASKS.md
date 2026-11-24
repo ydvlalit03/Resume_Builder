@@ -219,7 +219,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
 - [ ] **T5.6 Scheduled job fetch + `GET /jobs`**
 - [x] **T5.7 Application tracker: tables, APIs, kanban board**
-- [ ] **T5.8 Response-rate metric**
+- [x] **T5.8 Response-rate metric**
 
 **🚩 Gate M5: response rate higher than the week-1 baseline.**
 

@@ -200,6 +200,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Application Response Rate
+         * @description Weekly response rates of your applications (gate M5: latest week beats week 1).
+         *
+         *     A response is any reply after applying (online test, interview, offer or rejection).
+         *     Week 1 is the first week you logged applications in.
+         */
+        get: operations["application_response_rate_api_v1_metrics_applications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metrics/time-to-export": {
         parameters: {
             query?: never;
@@ -729,6 +752,28 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** CohortOut */
+        CohortOut: {
+            /** Applied */
+            applied: number;
+            /** Median Days To Response */
+            median_days_to_response: number | null;
+            /** Positive */
+            positive: number;
+            /** Positive Rate */
+            positive_rate: number | null;
+            /** Responded */
+            responded: number;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Too Recent */
+            too_recent: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** CompileResponse */
         CompileResponse: {
             /** Cached */
@@ -1008,6 +1053,19 @@ export interface components {
              * @description What did you build?
              */
             what: string;
+        };
+        /** ResponseRateResponse */
+        ResponseRateResponse: {
+            baseline: components["schemas"]["CohortOut"] | null;
+            /** Beats Baseline */
+            beats_baseline: boolean | null;
+            latest: components["schemas"]["CohortOut"] | null;
+            /** Min Age Days */
+            min_age_days: number;
+            /** Overall Response Rate */
+            overall_response_rate: number | null;
+            /** Weeks */
+            weeks: components["schemas"]["CohortOut"][];
         };
         /** ResumeCreateRequest */
         ResumeCreateRequest: {
@@ -1874,6 +1932,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_response_rate_api_v1_metrics_applications_get: {
+        parameters: {
+            query?: {
+                /** @description Applications younger than this count as too recent */
+                min_age_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseRateResponse"];
                 };
             };
             /** @description Validation Error */

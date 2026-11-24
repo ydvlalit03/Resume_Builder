@@ -344,3 +344,21 @@ class ApplicationRepository:
             .order_by(ApplicationEvent.created_at, ApplicationEvent.id)
         )
         return list((await self.session.execute(stmt)).scalars().all())
+
+    async def submitted(self) -> list[Application]:
+        """Active applications that were sent, oldest first. A "saved" card was not sent,
+        even if it was given a date."""
+        stmt = (
+            select(Application)
+            .where(
+                Application.deleted_at.is_(None),
+                Application.applied_at.is_not(None),
+                Application.stage != "saved",
+            )
+            .order_by(Application.applied_at)
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def all_events(self) -> list[ApplicationEvent]:
+        stmt = select(ApplicationEvent).order_by(ApplicationEvent.created_at)
+        return list((await self.session.execute(stmt)).scalars().all())

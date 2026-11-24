@@ -854,6 +854,76 @@
         "title": "CGPAGrade",
         "type": "object"
       },
+      "CohortOut": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "median_days_to_response": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days To Response"
+          },
+          "positive": {
+            "title": "Positive",
+            "type": "integer"
+          },
+          "positive_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positive Rate"
+          },
+          "responded": {
+            "title": "Responded",
+            "type": "integer"
+          },
+          "response_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Rate"
+          },
+          "too_recent": {
+            "title": "Too Recent",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "applied",
+          "responded",
+          "positive",
+          "too_recent",
+          "response_rate",
+          "positive_rate",
+          "median_days_to_response"
+        ],
+        "title": "CohortOut",
+        "type": "object"
+      },
       "CompileResponse": {
         "properties": {
           "cached": {
@@ -1660,6 +1730,73 @@
           "what"
         ],
         "title": "QAInput",
+        "type": "object"
+      },
+      "ResponseRateResponse": {
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CohortOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "beats_baseline": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Baseline"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CohortOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_age_days": {
+            "title": "Min Age Days",
+            "type": "integer"
+          },
+          "overall_response_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Response Rate"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/CohortOut"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_age_days",
+          "weeks",
+          "baseline",
+          "latest",
+          "overall_response_rate",
+          "beats_baseline"
+        ],
+        "title": "ResponseRateResponse",
         "type": "object"
       },
       "ResumeCreateRequest": {
@@ -3233,6 +3370,54 @@
           }
         },
         "summary": "Ai Metrics",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/v1/metrics/applications": {
+      "get": {
+        "description": "Weekly response rates of your applications (gate M5: latest week beats week 1).\n\nA response is any reply after applying (online test, interview, offer or rejection).\nWeek 1 is the first week you logged applications in.",
+        "operationId": "application_response_rate_api_v1_metrics_applications_get",
+        "parameters": [
+          {
+            "description": "Applications younger than this count as too recent",
+            "in": "query",
+            "name": "min_age_days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "description": "Applications younger than this count as too recent",
+              "maximum": 90,
+              "minimum": 0,
+              "title": "Min Age Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseRateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Application Response Rate",
         "tags": [
           "metrics"
         ]

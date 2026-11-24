@@ -12,6 +12,7 @@ import { listApplications, queryKeys, updateApplication } from "@/lib/api/querie
 import { cn } from "@/lib/utils";
 
 import { ApplicationDialog } from "./application-dialog";
+import { ResponseRate } from "./response-rate";
 import { daysAgo, STAGES, type Stage } from "./stages";
 
 type Application = Schemas["ApplicationResponse"];
@@ -44,7 +45,10 @@ export function ApplicationBoard() {
       queryClient.setQueryData(queryKeys.applications, context?.previous);
       toast.error(errorMessage(err));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.applications }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.applications });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.responseRates });
+    },
   });
 
   const moveTo = (app: Application, stage: Stage) => {
@@ -73,6 +77,7 @@ export function ApplicationBoard() {
 
   return (
     <>
+      <ResponseRate />
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           {data.length} application{data.length === 1 ? "" : "s"}

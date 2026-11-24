@@ -46,6 +46,7 @@ test("add, drag, move and review an application on the board (T5.7)", async ({ p
   await expect(card).toContainText("LinkedIn");
   const [saved] = await cardsIn(request, company);
   created.push(saved.id);
+  await expect(page.getByTestId("response-rate")).toContainText("Baseline");
 
   // Drag to "Online test".
   await card.dragTo(column("Online test"));

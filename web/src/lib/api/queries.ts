@@ -7,6 +7,7 @@ export const queryKeys = {
   templates: ["templates"] as const,
   timeToExport: ["metrics", "time-to-export"] as const,
   applications: ["applications"] as const,
+  responseRates: ["metrics", "applications"] as const,
   application: (id: string) => ["applications", id] as const,
 };
 
@@ -102,4 +103,8 @@ export function deleteApplication(id: string) {
       params: { path: { application_id: id } },
     }),
   );
+}
+
+export function getResponseRates() {
+  return unwrap(api.GET("/api/v1/metrics/applications"));
 }

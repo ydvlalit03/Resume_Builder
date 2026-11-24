@@ -86,6 +86,7 @@ export function ApplicationDialog({
   const done = (message: string) => {
     toast.success(message);
     void queryClient.invalidateQueries({ queryKey: queryKeys.applications });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.responseRates });
     onClose();
   };
 
