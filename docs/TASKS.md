@@ -218,7 +218,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [ ] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
 - [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
 - [ ] **T5.6 Scheduled job fetch + `GET /jobs`**
-- [ ] **T5.7 Application tracker: tables, APIs, kanban board**
+- [x] **T5.7 Application tracker: tables, APIs, kanban board**
 - [ ] **T5.8 Response-rate metric**
 
 **🚩 Gate M5: response rate higher than the week-1 baseline.**

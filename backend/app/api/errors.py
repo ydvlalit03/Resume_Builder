@@ -12,7 +12,12 @@ from app.adapters.compiler_client import (
     CompileTimeoutError,
     TexCompileError,
 )
-from app.adapters.db.repo import GenerationNotFoundError, ResumeNotFoundError, StaleVersionError
+from app.adapters.db.repo import (
+    ApplicationNotFoundError,
+    GenerationNotFoundError,
+    ResumeNotFoundError,
+    StaleVersionError,
+)
 from app.adapters.github_client import (
     GitHubRateLimitError,
     GitHubUnavailableError,
@@ -60,6 +65,21 @@ def register_error_handlers(app: FastAPI) -> None:
         error = ErrorResponse(
             type="item_not_found",
             title="Resume Item Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(ApplicationNotFoundError)
+    async def application_not_found_handler(
+        request: Request, exc: ApplicationNotFoundError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="application_not_found",
+            title="Application Not Found",
             status=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         )

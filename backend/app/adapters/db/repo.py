@@ -6,7 +6,15 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.db.models import AIGeneration, BulletEvent, MetricEvent, Resume
+from app.adapters.db.models import (
+    AIGeneration,
+    Application,
+    ApplicationEvent,
+    BulletEvent,
+    MetricEvent,
+    Resume,
+)
+from app.domain.applications import SUBMITTED
 
 
 class ResumeNotFoundError(Exception):
@@ -256,5 +264,83 @@ class AIRepository:
                 BulletEvent.bullet_index,
                 BulletEvent.created_at.desc(),
             )
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+
+class ApplicationNotFoundError(Exception):
+    """Raised when an application does not exist or was deleted."""
+
+
+class ApplicationRepository:
+    """Tracker rows plus their append-only stage history (T5.7)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(self, **fields: Any) -> Application:
+        application = Application(**fields)
+        if application.applied_at is None and application.stage in SUBMITTED:
+            application.applied_at = func.now()
+        self.session.add(application)
+        await self.session.flush()
+        self.session.add(
+            ApplicationEvent(
+                application_id=application.id, from_stage=None, to_stage=application.stage
+            )
+        )
+        await self.session.flush()
+        await self.session.refresh(application)
+        return application
+
+    async def get(self, application_id: uuid.UUID) -> Application:
+        application = await self.session.get(Application, application_id)
+        if application is None or application.deleted_at is not None:
+            raise ApplicationNotFoundError(f"Application {application_id} not found")
+        return application
+
+    async def list_active(
+        self, stage: str | None = None, resume_id: uuid.UUID | None = None
+    ) -> list[Application]:
+        stmt = select(Application).where(Application.deleted_at.is_(None))
+        if stage is not None:
+            stmt = stmt.where(Application.stage == stage)
+        if resume_id is not None:
+            stmt = stmt.where(Application.resume_id == resume_id)
+        stmt = stmt.order_by(Application.updated_at.desc())
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def update(self, application_id: uuid.UUID, **fields: Any) -> Application:
+        """Apply the given fields. A stage change is recorded in the history."""
+        application = await self.get(application_id)
+        new_stage = fields.pop("stage", None)
+        for name, value in fields.items():
+            setattr(application, name, value)
+        if new_stage is not None and new_stage != application.stage:
+            self.session.add(
+                ApplicationEvent(
+                    application_id=application.id,
+                    from_stage=application.stage,
+                    to_stage=new_stage,
+                )
+            )
+            application.stage = new_stage
+            if application.applied_at is None and new_stage in SUBMITTED:
+                application.applied_at = func.now()
+        application.updated_at = func.now()
+        await self.session.flush()
+        await self.session.refresh(application)
+        return application
+
+    async def soft_delete(self, application_id: uuid.UUID) -> None:
+        application = await self.get(application_id)
+        application.deleted_at = func.now()
+        await self.session.flush()
+
+    async def history(self, application_id: uuid.UUID) -> list[ApplicationEvent]:
+        stmt = (
+            select(ApplicationEvent)
+            .where(ApplicationEvent.application_id == application_id)
+            .order_by(ApplicationEvent.created_at, ApplicationEvent.id)
         )
         return list((await self.session.execute(stmt)).scalars().all())
