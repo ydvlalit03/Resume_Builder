@@ -93,6 +93,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Applications
+         * @description All cards, most recently changed first.
+         */
+        get: operations["list_applications_api_v1_applications_get"];
+        put?: never;
+        /**
+         * Create Application
+         * @description Add a card. Applications created in a submitted stage get `applied_at` = now
+         *     unless you give a date, so past applications can be logged for the baseline.
+         */
+        post: operations["create_application_api_v1_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Application */
+        get: operations["get_application_api_v1_applications__application_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Application */
+        delete: operations["delete_application_api_v1_applications__application_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Application
+         * @description Edit a card or move it to another stage (any stage to any stage).
+         */
+        patch: operations["update_application_api_v1_applications__application_id__patch"];
+        trace?: never;
+    };
     "/api/v1/github/context": {
         parameters: {
             query?: never;
@@ -145,6 +192,29 @@ export interface paths {
          *     the user acted on. A bullet's outcome is its latest event; `pending` ones are excluded.
          */
         get: operations["ai_metrics_api_v1_metrics_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Application Response Rate
+         * @description Weekly response rates of your applications (gate M5: latest week beats week 1).
+         *
+         *     A response is any reply after applying (online test, interview, offer or rejection).
+         *     Week 1 is the first week you logged applications in.
+         */
+        get: operations["application_response_rate_api_v1_metrics_applications_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -433,6 +503,147 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ApplicationCreate */
+        ApplicationCreate: {
+            /**
+             * Applied At
+             * @description When you applied. Leave empty for now; set a past date to log older ones.
+             */
+            applied_at?: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Resume Id
+             * @description The resume version sent
+             */
+            resume_id?: string | null;
+            /**
+             * Source
+             * @example LinkedIn
+             * @example Referral
+             */
+            source?: string | null;
+            /**
+             * Stage
+             * @default applied
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "oa" | "interview" | "offer" | "rejected";
+            /**
+             * Title
+             * @description Role, e.g. ML Intern
+             */
+            title: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** ApplicationDetail */
+        ApplicationDetail: {
+            /** Applied At */
+            applied_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** History */
+            history: components["schemas"]["StageChange"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string;
+            /** Resume Id */
+            resume_id: string | null;
+            /** Resume Title */
+            resume_title?: string | null;
+            /** Source */
+            source: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "oa" | "interview" | "offer" | "rejected";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string | null;
+        };
+        /** ApplicationResponse */
+        ApplicationResponse: {
+            /** Applied At */
+            applied_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string;
+            /** Resume Id */
+            resume_id: string | null;
+            /** Resume Title */
+            resume_title?: string | null;
+            /** Source */
+            source: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "oa" | "interview" | "offer" | "rejected";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * ApplicationUpdate
+         * @description Only the fields sent are changed. A new `stage` is recorded in the history.
+         */
+        ApplicationUpdate: {
+            /** Applied At */
+            applied_at?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Resume Id */
+            resume_id?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Stage */
+            stage?: ("saved" | "applied" | "oa" | "interview" | "offer" | "rejected") | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+        };
         /** Basics */
         Basics: {
             /**
@@ -540,6 +751,28 @@ export interface components {
             type: "cgpa";
             /** Value */
             value: number;
+        };
+        /** CohortOut */
+        CohortOut: {
+            /** Applied */
+            applied: number;
+            /** Median Days To Response */
+            median_days_to_response: number | null;
+            /** Positive */
+            positive: number;
+            /** Positive Rate */
+            positive_rate: number | null;
+            /** Responded */
+            responded: number;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Too Recent */
+            too_recent: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** CompileResponse */
         CompileResponse: {
@@ -821,6 +1054,19 @@ export interface components {
              */
             what: string;
         };
+        /** ResponseRateResponse */
+        ResponseRateResponse: {
+            baseline: components["schemas"]["CohortOut"] | null;
+            /** Beats Baseline */
+            beats_baseline: boolean | null;
+            latest: components["schemas"]["CohortOut"] | null;
+            /** Min Age Days */
+            min_age_days: number;
+            /** Overall Response Rate */
+            overall_response_rate: number | null;
+            /** Weeks */
+            weeks: components["schemas"]["CohortOut"][];
+        };
         /** ResumeCreateRequest */
         ResumeCreateRequest: {
             data?: components["schemas"]["ResumeData"] | null;
@@ -1016,6 +1262,21 @@ export interface components {
             end: number;
             /** Start */
             start: number;
+        };
+        /** StageChange */
+        StageChange: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** From Stage */
+            from_stage: ("saved" | "applied" | "oa" | "interview" | "offer" | "rejected") | null;
+            /**
+             * To Stage
+             * @enum {string}
+             */
+            to_stage: "saved" | "applied" | "oa" | "interview" | "offer" | "rejected";
         };
         /** TemplateSummary */
         TemplateSummary: {
@@ -1388,6 +1649,193 @@ export interface operations {
             };
         };
     };
+    list_applications_api_v1_applications_get: {
+        parameters: {
+            query?: {
+                stage?: ("saved" | "applied" | "oa" | "interview" | "offer" | "rejected") | null;
+                resume_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_application_api_v1_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_application_api_v1_applications__application_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Application not found or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_application_api_v1_applications__application_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application not found or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_application_api_v1_applications__application_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationResponse"];
+                };
+            };
+            /** @description Application not found or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     github_context_api_v1_github_context_get: {
         parameters: {
             query: {
@@ -1484,6 +1932,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_response_rate_api_v1_metrics_applications_get: {
+        parameters: {
+            query?: {
+                /** @description Applications younger than this count as too recent */
+                min_age_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseRateResponse"];
                 };
             };
             /** @description Validation Error */

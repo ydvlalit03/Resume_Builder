@@ -6,6 +6,9 @@ export const queryKeys = {
   resume: (id: string) => ["resumes", id] as const,
   templates: ["templates"] as const,
   timeToExport: ["metrics", "time-to-export"] as const,
+  applications: ["applications"] as const,
+  responseRates: ["metrics", "applications"] as const,
+  application: (id: string) => ["applications", id] as const,
 };
 
 export function listResumes() {
@@ -67,4 +70,41 @@ export function getTimeToExport() {
 
 export function shortenBullets(body: Schemas["ShortenRequest"]) {
   return unwrap(api.POST("/api/v1/ai/shorten", { body }));
+}
+
+export function listApplications() {
+  return unwrap(api.GET("/api/v1/applications"));
+}
+
+export function getApplication(id: string) {
+  return unwrap(
+    api.GET("/api/v1/applications/{application_id}", {
+      params: { path: { application_id: id } },
+    }),
+  );
+}
+
+export function createApplication(body: Schemas["ApplicationCreate"]) {
+  return unwrap(api.POST("/api/v1/applications", { body }));
+}
+
+export function updateApplication(id: string, body: Schemas["ApplicationUpdate"]) {
+  return unwrap(
+    api.PATCH("/api/v1/applications/{application_id}", {
+      params: { path: { application_id: id } },
+      body,
+    }),
+  );
+}
+
+export function deleteApplication(id: string) {
+  return unwrap(
+    api.DELETE("/api/v1/applications/{application_id}", {
+      params: { path: { application_id: id } },
+    }),
+  );
+}
+
+export function getResponseRates() {
+  return unwrap(api.GET("/api/v1/metrics/applications"));
 }

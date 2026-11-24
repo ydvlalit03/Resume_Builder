@@ -4,7 +4,12 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.compiler_client import Compiler
-from app.adapters.db.repo import AIRepository, MetricRepository, ResumeRepository
+from app.adapters.db.repo import (
+    AIRepository,
+    ApplicationRepository,
+    MetricRepository,
+    ResumeRepository,
+)
 from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMClient
 from app.adapters.pdf_cache import PdfCache
@@ -32,6 +37,10 @@ async def get_ai_repo(session: SessionDep) -> AIRepository:
     return AIRepository(session)
 
 
+async def get_application_repo(session: SessionDep) -> ApplicationRepository:
+    return ApplicationRepository(session)
+
+
 def get_compiler(request: Request) -> Compiler:
     """The compiler client created at startup (see lifespan in main.py)."""
     return cast(Compiler, request.app.state.compiler)
@@ -52,6 +61,7 @@ def get_llm(request: Request) -> LLMClient:
 ResumeRepoDep = Annotated[ResumeRepository, Depends(get_resume_repo)]
 MetricRepoDep = Annotated[MetricRepository, Depends(get_metric_repo)]
 AIRepoDep = Annotated[AIRepository, Depends(get_ai_repo)]
+ApplicationRepoDep = Annotated[ApplicationRepository, Depends(get_application_repo)]
 TemplateRegistryDep = Annotated[TemplateRegistry, Depends(get_template_registry)]
 RenderServiceDep = Annotated[RenderService, Depends(get_render_service)]
 CompilerDep = Annotated[Compiler, Depends(get_compiler)]
