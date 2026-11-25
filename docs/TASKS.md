@@ -215,7 +215,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [x] **T5.1 JD skill extraction + `POST /match`** (explainable score)
 - [x] **T5.2 `POST /tailor` + proposal storage** (edits with paths, fact-checked)
 - [x] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
-- [ ] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
+- [x] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
 - [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
 - [ ] **T5.6 Scheduled job fetch + `GET /jobs`**
 - [x] **T5.7 Application tracker: tables, APIs, kanban board**
@@ -228,5 +228,5 @@ Legend: 🎯 = what you will learn · ✅ = done when
 ## Open questions to settle as you go
 - [x] Tectonic vs pdfLaTeX (answered by T1.7: Tectonic, see docs/decisions/001-tex-engine.md)
 - [ ] Which 2–3 ATS checkers to standardise on (T4.4)
-- [ ] Job sources with usable APIs for remote, freelance, and YC roles (before T5.4)
+- [x] Job sources with usable APIs for remote, freelance, and YC roles (before T5.4): Greenhouse and Lever public board APIs (no key; companies listed in backend/app/data/job_boards.yaml), plus Adzuna or JSearch on their free tiers in T5.5
 - [ ] Open-source the repo? (Recommended: yes. It is a strong portfolio piece, and you'll already have clean docs and CI.)

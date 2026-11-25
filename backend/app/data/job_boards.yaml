@@ -1,0 +1,33 @@
+# Companies whose open jobs we fetch (T5.4). Add the companies you want to work at.
+#
+# token: the company's slug in the job board URL
+#   Greenhouse: boards.greenhouse.io/<token>  (check: https://boards-api.greenhouse.io/v1/boards/<token>/jobs)
+#   Lever:      jobs.lever.co/<token>         (check: https://api.lever.co/v0/postings/<token>?mode=json)
+# A wrong token only shows up as a failure in the search result; the rest still work.
+# Starter list, every token checked on 2026-11-25.
+
+greenhouse:
+  - {token: stripe, company: Stripe}
+  - {token: databricks, company: Databricks}
+  - {token: figma, company: Figma}
+  - {token: airbnb, company: Airbnb}
+  - {token: coinbase, company: Coinbase}
+  - {token: gitlab, company: GitLab}
+  - {token: groww, company: Groww}
+  - {token: rubrik, company: Rubrik}
+  - {token: vercel, company: Vercel}
+  - {token: scaleai, company: Scale AI}
+  - {token: mongodb, company: MongoDB}
+  - {token: elastic, company: Elastic}
+  - {token: twilio, company: Twilio}
+  - {token: gusto, company: Gusto}
+  - {token: cloudflare, company: Cloudflare}
+  - {token: anthropic, company: Anthropic}
+
+lever:
+  - {token: palantir, company: Palantir}
+  - {token: cred, company: CRED}
+  - {token: meesho, company: Meesho}
+  - {token: zeta, company: Zeta}
+  - {token: paytm, company: Paytm}
+  - {token: spotify, company: Spotify}
