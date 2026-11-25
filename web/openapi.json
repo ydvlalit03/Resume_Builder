@@ -1120,6 +1120,24 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "EvidenceOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "text"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
       "FixedViolation": {
         "properties": {
           "action": {
@@ -1478,6 +1496,133 @@
           "length"
         ],
         "title": "LongestBullet",
+        "type": "object"
+      },
+      "MatchCounts": {
+        "properties": {
+          "demonstrated": {
+            "title": "Demonstrated",
+            "type": "integer"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "demonstrated",
+          "listed",
+          "missing"
+        ],
+        "title": "MatchCounts",
+        "type": "object"
+      },
+      "MatchRequest": {
+        "properties": {
+          "jd_text": {
+            "description": "The job description",
+            "maxLength": 20000,
+            "minLength": 50,
+            "title": "Jd Text",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "use_llm": {
+            "default": true,
+            "description": "false: tech lexicon only (no AI call, no daily-cap use)",
+            "title": "Use Llm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "resume_id",
+          "jd_text"
+        ],
+        "title": "MatchRequest",
+        "type": "object"
+      },
+      "MatchResponse": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/MatchCounts"
+          },
+          "dropped": {
+            "description": "AI skills discarded: their quote is not in the JD",
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "generation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Id"
+          },
+          "llm_used": {
+            "title": "Llm Used",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "points": {
+            "title": "Points",
+            "type": "number"
+          },
+          "possible": {
+            "title": "Possible",
+            "type": "number"
+          },
+          "score": {
+            "description": "points / possible, 0-100",
+            "title": "Score",
+            "type": "integer"
+          },
+          "skills": {
+            "description": "Missing first, then listed, then demonstrated",
+            "items": {
+              "$ref": "#/components/schemas/SkillOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "score",
+          "points",
+          "possible",
+          "counts",
+          "skills",
+          "llm_used",
+          "note",
+          "dropped",
+          "generation_id"
+        ],
+        "title": "MatchResponse",
         "type": "object"
       },
       "Overflow": {
@@ -2281,6 +2426,72 @@
           "category"
         ],
         "title": "SkillCategory",
+        "type": "object"
+      },
+      "SkillOut": {
+        "properties": {
+          "evidence": {
+            "description": "Where the resume shows it (up to 3)",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "importance": {
+            "enum": [
+              "required",
+              "preferred"
+            ],
+            "title": "Importance",
+            "type": "string"
+          },
+          "jd_evidence": {
+            "description": "The JD line or quote that asks for it",
+            "title": "Jd Evidence",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "lexicon",
+              "llm"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "demonstrated",
+              "listed",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "importance",
+          "source",
+          "jd_evidence",
+          "status",
+          "evidence",
+          "weight",
+          "points"
+        ],
+        "title": "SkillOut",
         "type": "object"
       },
       "Span": {
@@ -3326,6 +3537,58 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/match": {
+      "post": {
+        "description": "How well a resume fits a job description, and why.\n\nEach skill the JD asks for is *demonstrated* (a bullet, project or role names it: full\npoints), only *listed* in the skills section (0.75), or *missing*. Required skills\nweigh 2, preferred 1. Only what the PDF prints counts: hidden bullets and sections\ndo not.",
+        "operationId": "match_resume_api_v1_match_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match Resume",
+        "tags": [
+          "match"
         ]
       }
     },

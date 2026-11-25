@@ -89,7 +89,9 @@ class Lexicon:
 def _term_pattern(forms: list[str]) -> str:
     # Longest first, so "React Native" wins over "React" and "C++" over "C".
     alternation = "|".join(re.escape(f) for f in sorted(forms, key=len, reverse=True))
-    return rf"(?<![\w.\-/@])(?:{alternation})(?![\w+#&/]|\.\w)"
+    # "/" separates terms ("AWS/GCP"); terms containing one ("CI/CD") still match whole,
+    # because the alternation tries longer forms first.
+    return rf"(?<![\w.\-@])(?:{alternation})(?![\w+#&]|\.\w)"
 
 
 @lru_cache

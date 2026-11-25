@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AiEditorContext } from "@/components/editor/ai-panel";
+import { JobMatchSection } from "@/components/editor/job-match";
 import { LayoutSection } from "@/components/editor/layout-section";
 import { MaxBulletCharsContext } from "@/components/editor/bullets-field";
 import { ShortenWithAi } from "@/components/editor/shorten-with-ai";
@@ -46,6 +47,7 @@ const TABS = [
   { value: "achievements", label: "Achievements", Section: AchievementsSection },
   { value: "interests", label: "Interests", Section: InterestsSection },
   { value: "layout", label: "Layout", Section: LayoutSection },
+  { value: "match", label: "Job match", Section: JobMatchSection },
 ] as const;
 
 export function Editor({ id }: { id: string }) {

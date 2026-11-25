@@ -50,6 +50,17 @@ class AIDailyCapError(Exception):
         self.retry_after_s = retry_after_s
 
 
+async def ensure_under_daily_cap(repo: AIRepository, cap: int) -> None:
+    """Raise AIDailyCapError when today's model calls (UTC) reached `cap` (T3.7)."""
+    now = datetime.now(UTC)
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    used = await repo.calls_since(midnight)
+    if used >= cap:
+        reset_in = (midnight + timedelta(days=1) - now).total_seconds()
+        log.warning("ai_daily_cap_reached", used=used, cap=cap)
+        raise AIDailyCapError(cap, max(1, int(reset_in)))
+
+
 @dataclass(frozen=True)
 class GeneratedBullet:
     text: str
@@ -329,13 +340,7 @@ class AIService:
         return Shortening(generation.id, shortened, unchanged)
 
     async def _ensure_under_daily_cap(self) -> None:
-        now = datetime.now(UTC)
-        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        used = await self._repo.calls_since(midnight)
-        if used >= self._daily_cap:
-            reset_in = (midnight + timedelta(days=1) - now).total_seconds()
-            log.warning("ai_daily_cap_reached", used=used, cap=self._daily_cap)
-            raise AIDailyCapError(self._daily_cap, max(1, int(reset_in)))
+        await ensure_under_daily_cap(self._repo, self._daily_cap)
 
     async def _facts(self, spec: BulletInput) -> tuple[str, str, dict[str, Any]]:
         """(facts for the model and the fact checker, how to label them, extra to store)."""

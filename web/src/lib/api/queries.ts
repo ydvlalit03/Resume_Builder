@@ -108,3 +108,7 @@ export function deleteApplication(id: string) {
 export function getResponseRates() {
   return unwrap(api.GET("/api/v1/metrics/applications"));
 }
+
+export function matchResume(body: Schemas["MatchRequest"]) {
+  return unwrap(api.POST("/api/v1/match", { body }));
+}

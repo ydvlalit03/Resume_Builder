@@ -17,6 +17,7 @@ from app.config import Settings, get_settings
 from app.db import get_session
 from app.services.ai_service import AIService
 from app.services.compile_service import CompileService
+from app.services.match_service import MatchService
 from app.services.render_service import RenderService, get_render_service
 from app.services.template_registry import TemplateRegistry, get_template_registry
 
@@ -90,3 +91,12 @@ def get_ai_service(
 
 
 AIServiceDep = Annotated[AIService, Depends(get_ai_service)]
+
+
+def get_match_service(
+    llm: LLMDep, repo: AIRepoDep, settings: Annotated[Settings, Depends(get_settings)]
+) -> MatchService:
+    return MatchService(llm, repo, daily_cap=settings.ai_daily_call_cap)
+
+
+MatchServiceDep = Annotated[MatchService, Depends(get_match_service)]
