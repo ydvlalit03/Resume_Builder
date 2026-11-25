@@ -214,7 +214,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 
 - [x] **T5.1 JD skill extraction + `POST /match`** (explainable score)
 - [x] **T5.2 `POST /tailor` + proposal storage** (edits with paths, fact-checked)
-- [ ] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
+- [x] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
 - [ ] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
 - [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
 - [ ] **T5.6 Scheduled job fetch + `GET /jobs`**

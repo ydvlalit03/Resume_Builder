@@ -112,3 +112,16 @@ export function getResponseRates() {
 export function matchResume(body: Schemas["MatchRequest"]) {
   return unwrap(api.POST("/api/v1/match", { body }));
 }
+
+export function tailorResume(body: Schemas["TailorRequest"]) {
+  return unwrap(api.POST("/api/v1/tailor", { body }));
+}
+
+export function applyTailor(proposalId: string, body: Schemas["ApplyRequest"]) {
+  return unwrap(
+    api.POST("/api/v1/tailor/{proposal_id}/apply", {
+      params: { path: { proposal_id: proposalId } },
+      body,
+    }),
+  );
+}

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { AiEditorContext } from "./ai-panel";
 import { SectionHeader } from "./fields";
+import { TailorPanel } from "./tailor-review";
 
 type Match = Schemas["MatchResponse"];
 type Skill = Match["skills"][number];
@@ -67,6 +68,10 @@ export function JobMatchSection() {
   const resumeId = ai?.resumeId ?? "none";
   const [jd, setJd] = useSessionState(`match:jd:${resumeId}`, "");
   const [result, setResult] = useSessionState<Match | null>(`match:result:${resumeId}`, null);
+  const [proposal, setProposal] = useSessionState<Schemas["TailorProposalResponse"] | null>(
+    `tailor:proposal:${resumeId}`,
+    null,
+  );
 
   const run = useMutation({
     mutationFn: async () => {
@@ -81,7 +86,7 @@ export function JobMatchSection() {
     <div className="flex flex-col gap-4">
       <SectionHeader
         title="Job match"
-        description="Paste a job description to see which of its skills this version shows, and what is missing."
+        description="Paste a job description to see which of its skills this version shows, then get suggested edits for it."
       />
       <Textarea
         aria-label="Job description"
@@ -114,6 +119,7 @@ export function JobMatchSection() {
       </div>
 
       {result && <MatchResult result={result} />}
+      <TailorPanel jd={jd} proposal={proposal} onProposal={setProposal} />
     </div>
   );
 }
