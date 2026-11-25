@@ -216,7 +216,7 @@ Legend: 🎯 = what you will learn · ✅ = done when
 - [x] **T5.2 `POST /tailor` + proposal storage** (edits with paths, fact-checked)
 - [x] **T5.3 Diff review UI + `POST /tailor/{id}/apply`** (creates a new version)
 - [x] **T5.4 `JobSource` interface + Greenhouse and Lever sources**
-- [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking**
+- [ ] **T5.5 Aggregator source (Adzuna or JSearch) + YC ranking** (Adzuna built and unit-tested; live check pending an Adzuna key)
 - [ ] **T5.6 Scheduled job fetch + `GET /jobs`**
 - [x] **T5.7 Application tracker: tables, APIs, kanban board**
 - [x] **T5.8 Response-rate metric**

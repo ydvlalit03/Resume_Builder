@@ -1,0 +1,35 @@
+{
+  "count": 3,
+  "results": [
+    {
+      "id": "5001",
+      "title": "Junior <strong>Python</strong> Developer",
+      "description": "We are hiring a junior developer to build APIs in Python and SQL&hellip;",
+      "redirect_url": "https://www.adzuna.in/land/ad/5001",
+      "created": "2026-11-24T08:00:00Z",
+      "company": {"display_name": "Acme Technologies Pvt Ltd"},
+      "location": {"display_name": "Bengaluru, Karnataka", "area": ["India", "Karnataka", "Bengaluru"]},
+      "category": {"label": "IT Jobs", "tag": "it-jobs"},
+      "contract_time": "full_time"
+    },
+    {
+      "id": "5002",
+      "title": "Remote Data Engineer",
+      "description": "Requires 6+ years of experience with Spark.",
+      "redirect_url": "https://www.adzuna.in/land/ad/5002",
+      "created": "2026-11-23T08:00:00Z",
+      "company": {"display_name": "Beta"},
+      "location": {"display_name": "India"},
+      "category": {"label": "IT Jobs"}
+    },
+    {
+      "id": "5003",
+      "title": "Software Engineer, New Grad",
+      "description": "Snippet of the Stripe posting&hellip;",
+      "redirect_url": "https://www.adzuna.in/land/ad/5003",
+      "created": "2026-11-22T08:00:00Z",
+      "company": {"display_name": "Stripe, Inc."},
+      "location": {"display_name": "Bangalore"}
+    }
+  ]
+}

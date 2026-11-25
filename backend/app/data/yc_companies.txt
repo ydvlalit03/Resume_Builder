@@ -1,0 +1,35 @@
+# Companies that went through Y Combinator, for the YC flag in job ranking (T5.5).
+# One name per line; matching ignores case, punctuation and suffixes like "Inc".
+# A hand-checked starter list, not the full YC directory: add the ones you care about.
+Airbnb
+Algolia
+Amplitude
+Brex
+Coinbase
+Cruise
+Deel
+DoorDash
+Dropbox
+Faire
+Flexport
+GitLab
+Groww
+Gusto
+Heroku
+Instacart
+Meesho
+Mixpanel
+OpenSea
+PagerDuty
+PostHog
+Rappi
+Razorpay
+Reddit
+Retool
+Scale AI
+Segment
+Stripe
+Supabase
+Twitch
+Webflow
+Zapier

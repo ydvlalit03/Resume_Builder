@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     # GitHub REST API (T3.4). Optional: unauthenticated is 60 req/hr and public repos only.
     github_token: SecretStr | None = None
 
+    # Adzuna job search (T5.5). Free key at developer.adzuna.com; without it the source is
+    # skipped. Each search costs one call per keyword per page, so keep both small.
+    adzuna_app_id: str | None = None
+    adzuna_app_key: SecretStr | None = None
+    adzuna_country: str = "in"  # in, gb, us, ... (the API's country code)
+    adzuna_max_calls_per_search: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:
