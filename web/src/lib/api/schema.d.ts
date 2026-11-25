@@ -449,6 +449,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tailor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tailor Resume
+         * @description Suggest edits that fit this resume to a job description, for the user to review.
+         *
+         *     Bullets may only use facts from their own entry; the summary may use anything the
+         *     resume prints. Skills the resume does not show are never added. Skill categories are
+         *     reordered so the skills the job asks for come first.
+         */
+        post: operations["tailor_resume_api_v1_tailor_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tailor/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Proposal */
+        get: operations["get_proposal_api_v1_tailor__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates": {
         parameters: {
             query?: never;
@@ -1401,6 +1442,120 @@ export interface components {
              */
             to_stage: "saved" | "applied" | "oa" | "interview" | "offer" | "rejected";
         };
+        /** TailorEdit */
+        TailorEdit: {
+            /**
+             * After
+             * @description A list for skills_order, text otherwise
+             */
+            after: string | string[];
+            /** Before */
+            before: string | string[];
+            /**
+             * Edit Id
+             * @example e1
+             */
+            edit_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bullet" | "summary" | "skills_order";
+            /**
+             * Path
+             * @example projects[prj_1].bullets[b_prj_2].text
+             */
+            path: string;
+            /**
+             * Placeholders
+             * @description [start, end) of each [X] to fill in
+             */
+            placeholders: number[][];
+            /** Reason */
+            reason: string;
+            /**
+             * Skills Gained
+             * @description JD skills this edit alone moves up
+             */
+            skills_gained: string[];
+            /**
+             * Skills Lost
+             * @description JD skills this edit stops showing
+             */
+            skills_lost: string[];
+            /**
+             * Violations Fixed
+             * @description What the fact checker changed in `after`
+             */
+            violations_fixed: components["schemas"]["ViolationOut"][];
+            /**
+             * Warnings
+             * @description too_long, weak_verb, dropped_number
+             */
+            warnings: string[];
+            /**
+             * Where
+             * @example Projects · Pathway RAG Chatbot
+             */
+            where: string;
+        };
+        /** TailorProposalResponse */
+        TailorProposalResponse: {
+            /** Applied Resume Id */
+            applied_resume_id: string | null;
+            /**
+             * Base Version
+             * @description Resume version the edits were made against
+             */
+            base_version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edits */
+            edits: components["schemas"]["TailorEdit"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /**
+             * Score After
+             * @description Match score if every edit is accepted
+             */
+            score_after: number;
+            /**
+             * Score Before
+             * @description Match score now (tech lexicon skills)
+             */
+            score_before: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "applied";
+        };
+        /** TailorRequest */
+        TailorRequest: {
+            /**
+             * Jd Text
+             * @description The job description
+             */
+            jd_text: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+        };
         /** TemplateSummary */
         TemplateSummary: {
             /**
@@ -1515,6 +1670,21 @@ export interface components {
             resume_id: string;
             /** Title */
             title: string | null;
+        };
+        /** ViolationOut */
+        ViolationOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "replaced" | "removed" | "flagged";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "tech";
+            /** Term */
+            term: string;
         };
     };
     responses: never;
@@ -2646,6 +2816,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tailor_resume_api_v1_tailor_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorProposalResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model gave no usable answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_proposal_api_v1_tailor__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorProposalResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model gave no usable answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

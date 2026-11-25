@@ -9,6 +9,7 @@ from app.adapters.db.repo import (
     ApplicationRepository,
     MetricRepository,
     ResumeRepository,
+    TailorRepository,
 )
 from app.adapters.github_client import GitHubClient
 from app.adapters.llm_client import LLMClient
@@ -19,6 +20,7 @@ from app.services.ai_service import AIService
 from app.services.compile_service import CompileService
 from app.services.match_service import MatchService
 from app.services.render_service import RenderService, get_render_service
+from app.services.tailor_service import TailorService
 from app.services.template_registry import TemplateRegistry, get_template_registry
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -42,6 +44,10 @@ async def get_application_repo(session: SessionDep) -> ApplicationRepository:
     return ApplicationRepository(session)
 
 
+async def get_tailor_repo(session: SessionDep) -> TailorRepository:
+    return TailorRepository(session)
+
+
 def get_compiler(request: Request) -> Compiler:
     """The compiler client created at startup (see lifespan in main.py)."""
     return cast(Compiler, request.app.state.compiler)
@@ -63,6 +69,7 @@ ResumeRepoDep = Annotated[ResumeRepository, Depends(get_resume_repo)]
 MetricRepoDep = Annotated[MetricRepository, Depends(get_metric_repo)]
 AIRepoDep = Annotated[AIRepository, Depends(get_ai_repo)]
 ApplicationRepoDep = Annotated[ApplicationRepository, Depends(get_application_repo)]
+TailorRepoDep = Annotated[TailorRepository, Depends(get_tailor_repo)]
 TemplateRegistryDep = Annotated[TemplateRegistry, Depends(get_template_registry)]
 RenderServiceDep = Annotated[RenderService, Depends(get_render_service)]
 CompilerDep = Annotated[Compiler, Depends(get_compiler)]
@@ -100,3 +107,16 @@ def get_match_service(
 
 
 MatchServiceDep = Annotated[MatchService, Depends(get_match_service)]
+
+
+def get_tailor_service(
+    llm: LLMDep,
+    ai_repo: AIRepoDep,
+    repo: TailorRepoDep,
+    registry: TemplateRegistryDep,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TailorService:
+    return TailorService(llm, ai_repo, repo, registry, daily_cap=settings.ai_daily_call_cap)
+
+
+TailorServiceDep = Annotated[TailorService, Depends(get_tailor_service)]

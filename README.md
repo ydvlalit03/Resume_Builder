@@ -111,7 +111,7 @@ Frontend checks (from `web/`): `pnpm lint && pnpm format:check && pnpm typecheck
 Tests and checks (from `backend/`):
 
 ```bash
-uv run pytest                          # all tests (needs db; compiler tests skip if it is down)
+uv run pytest                          # all tests (needs db; uses <db>_test, never your dev data)
 uv run pytest -m "not integration"     # unit tests only, no Docker needed
 uv run ruff check . && uv run ruff format . && uv run mypy app tests
 ```

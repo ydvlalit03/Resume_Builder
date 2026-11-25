@@ -17,6 +17,7 @@ from app.adapters.db.repo import (
     GenerationNotFoundError,
     ResumeNotFoundError,
     StaleVersionError,
+    TailorProposalNotFoundError,
 )
 from app.adapters.github_client import (
     GitHubRateLimitError,
@@ -95,6 +96,21 @@ def register_error_handlers(app: FastAPI) -> None:
         error = ErrorResponse(
             type="generation_not_found",
             title="AI Generation Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(TailorProposalNotFoundError)
+    async def tailor_not_found_handler(
+        request: Request, exc: TailorProposalNotFoundError
+    ) -> JSONResponse:
+        error = ErrorResponse(
+            type="tailor_proposal_not_found",
+            title="Tailor Proposal Not Found",
             status=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         )

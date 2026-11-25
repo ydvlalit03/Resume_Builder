@@ -142,6 +142,11 @@ def _source_numbers(source: str) -> set[Decimal]:
     return values
 
 
+def numbers_in(text: str) -> set[Decimal]:
+    """Every figure in `text` ("50k+" is 50000, "three" is 3)."""
+    return _source_numbers(text)
+
+
 def fix_numbers(bullet: str, source: str) -> tuple[str, list[Violation]]:
     """Replace numbers that are not in the source with `[X%]` / `[X]`."""
     allowed = _source_numbers(source)

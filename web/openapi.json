@@ -2559,6 +2559,240 @@
         "title": "StageChange",
         "type": "object"
       },
+      "TailorEdit": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "A list for skills_order, text otherwise",
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Before"
+          },
+          "edit_id": {
+            "examples": [
+              "e1"
+            ],
+            "title": "Edit Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bullet",
+              "summary",
+              "skills_order"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "examples": [
+              "projects[prj_1].bullets[b_prj_2].text"
+            ],
+            "title": "Path",
+            "type": "string"
+          },
+          "placeholders": {
+            "description": "[start, end) of each [X] to fill in",
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "skills_gained": {
+            "description": "JD skills this edit alone moves up",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills Gained",
+            "type": "array"
+          },
+          "skills_lost": {
+            "description": "JD skills this edit stops showing",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills Lost",
+            "type": "array"
+          },
+          "violations_fixed": {
+            "description": "What the fact checker changed in `after`",
+            "items": {
+              "$ref": "#/components/schemas/ViolationOut"
+            },
+            "title": "Violations Fixed",
+            "type": "array"
+          },
+          "warnings": {
+            "description": "too_long, weak_verb, dropped_number",
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "where": {
+            "examples": [
+              "Projects · Pathway RAG Chatbot"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edit_id",
+          "kind",
+          "path",
+          "where",
+          "before",
+          "after",
+          "reason",
+          "skills_gained",
+          "skills_lost",
+          "violations_fixed",
+          "placeholders",
+          "warnings"
+        ],
+        "title": "TailorEdit",
+        "type": "object"
+      },
+      "TailorProposalResponse": {
+        "properties": {
+          "applied_resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Resume Id"
+          },
+          "base_version": {
+            "description": "Resume version the edits were made against",
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/TailorEdit"
+            },
+            "title": "Edits",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "score_after": {
+            "description": "Match score if every edit is accepted",
+            "title": "Score After",
+            "type": "integer"
+          },
+          "score_before": {
+            "description": "Match score now (tech lexicon skills)",
+            "title": "Score Before",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "applied"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "resume_id",
+          "base_version",
+          "status",
+          "score_before",
+          "score_after",
+          "edits",
+          "note",
+          "applied_resume_id",
+          "created_at"
+        ],
+        "title": "TailorProposalResponse",
+        "type": "object"
+      },
+      "TailorRequest": {
+        "properties": {
+          "jd_text": {
+            "description": "The job description",
+            "maxLength": 20000,
+            "minLength": 50,
+            "title": "Jd Text",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "jd_text"
+        ],
+        "title": "TailorRequest",
+        "type": "object"
+      },
       "TemplateSummary": {
         "properties": {
           "ats": {
@@ -2863,6 +3097,38 @@
           "minutes_to_export"
         ],
         "title": "VersionTimingOut",
+        "type": "object"
+      },
+      "ViolationOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "replaced",
+              "removed",
+              "flagged"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "tech"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "term",
+          "action"
+        ],
+        "title": "ViolationOut",
         "type": "object"
       }
     }
@@ -4356,6 +4622,171 @@
         "summary": "Get Resume Tex",
         "tags": [
           "resumes"
+        ]
+      }
+    },
+    "/api/v1/tailor": {
+      "post": {
+        "description": "Suggest edits that fit this resume to a job description, for the user to review.\n\nBullets may only use facts from their own entry; the summary may use anything the\nresume prints. Skills the resume does not show are never added. Skill categories are\nreordered so the skills the job asks for come first.",
+        "operationId": "tailor_resume_api_v1_tailor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TailorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorProposalResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model gave no usable answer"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model is unavailable"
+          }
+        },
+        "summary": "Tailor Resume",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/api/v1/tailor/{proposal_id}": {
+      "get": {
+        "operationId": "get_proposal_api_v1_tailor__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorProposalResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model gave no usable answer"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model is unavailable"
+          }
+        },
+        "summary": "Get Proposal",
+        "tags": [
+          "tailor"
         ]
       }
     },

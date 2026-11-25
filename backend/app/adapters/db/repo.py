@@ -13,6 +13,7 @@ from app.adapters.db.models import (
     BulletEvent,
     MetricEvent,
     Resume,
+    TailorProposal,
 )
 from app.domain.applications import SUBMITTED
 
@@ -362,3 +363,27 @@ class ApplicationRepository:
     async def all_events(self) -> list[ApplicationEvent]:
         stmt = select(ApplicationEvent).order_by(ApplicationEvent.created_at)
         return list((await self.session.execute(stmt)).scalars().all())
+
+
+class TailorProposalNotFoundError(Exception):
+    """No tailor proposal with this id."""
+
+
+class TailorRepository:
+    """Tailor proposals (T5.2). Applying one (T5.3) is the only update."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(self, **fields: Any) -> TailorProposal:
+        proposal = TailorProposal(**fields)
+        self.session.add(proposal)
+        await self.session.flush()
+        await self.session.refresh(proposal)
+        return proposal
+
+    async def get(self, proposal_id: uuid.UUID) -> TailorProposal:
+        proposal = await self.session.get(TailorProposal, proposal_id)
+        if proposal is None:
+            raise TailorProposalNotFoundError(f"Tailor proposal {proposal_id} not found")
+        return proposal
