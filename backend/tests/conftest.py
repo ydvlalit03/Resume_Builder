@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -7,7 +8,7 @@ import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -22,6 +23,41 @@ from app.api.deps import get_compiler, get_github, get_llm, get_pdf_cache
 from app.config import Settings, get_settings
 from app.main import create_app
 from tests.fakes import FakeCompiler, FakeGitHub, FakeLLMClient
+
+
+def _use_test_database() -> None:
+    """Point every test at its own database, never the dev one.
+
+    Integration tests TRUNCATE their tables. Run against DATABASE_URL itself they would
+    wipe the resumes and applications you use day to day, so tests use TEST_DATABASE_URL,
+    or DATABASE_URL with "_test" appended to the database name, created on first run.
+    """
+    url = make_url(os.environ.get("TEST_DATABASE_URL") or Settings().database_url)
+    if not os.environ.get("TEST_DATABASE_URL") and not (url.database or "").endswith("_test"):
+        url = url.set(database=f"{url.database}_test")
+    if not (url.database or "").endswith("_test"):
+        raise RuntimeError(f"Refusing to run tests on '{url.database}': name must end in _test")
+    os.environ["DATABASE_URL"] = url.render_as_string(hide_password=False)
+    get_settings.cache_clear()
+
+    admin = create_engine(
+        url.set(drivername="postgresql+psycopg", database="postgres"),
+        isolation_level="AUTOCOMMIT",
+    )
+    try:
+        with admin.connect() as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": url.database}
+            ).scalar()
+            if not exists:
+                conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+    except Exception:
+        pass
+    finally:
+        admin.dispose()
+
+
+_use_test_database()
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
