@@ -191,3 +191,61 @@ def with_edits(data: dict[str, Any], edits: list[tuple[str, Value]]) -> dict[str
         holder, key = _locate(out, path)
         holder[key] = list(value) if isinstance(value, list) else value
     return out
+
+
+# ------------------------------------------------------------------ applying (T5.3)
+
+
+@dataclass(frozen=True)
+class Skipped:
+    edit_id: str
+    reason: str
+
+
+class TailorConflictError(Exception):
+    """The proposal was already applied, or none of the accepted edits still fit."""
+
+
+class UnknownEditError(Exception):
+    """An accepted or edited id that is not in the proposal."""
+
+
+def apply_edits(
+    raw_data: dict[str, Any],
+    edits: list[dict[str, Any]],
+    accepted: list[str],
+    edited: dict[str, str],
+) -> tuple[dict[str, Any], list[str], list[Skipped]]:
+    """(new data, applied ids, skipped) for the accepted edits of a proposal.
+
+    An edit applies only if its path still holds `before`: if the user changed or deleted
+    that line after the proposal was made, the edit is skipped rather than overwriting
+    their newer text. `edited` replaces an edit's `after` with the user's own wording
+    (text edits only; skill orders are taken as proposed).
+    """
+    by_id = {e["edit_id"]: e for e in edits}
+    unknown = [i for i in [*accepted, *edited] if i not in by_id]
+    if unknown:
+        raise UnknownEditError(f"Unknown edit ids: {', '.join(sorted(set(unknown)))}")
+    changes: list[tuple[str, Value]] = []
+    applied: list[str] = []
+    skipped: list[Skipped] = []
+    for edit_id in dict.fromkeys(accepted):  # keep order, drop repeats
+        edit = by_id[edit_id]
+        try:
+            current = value_at(raw_data, edit["path"])
+        except EditPathError:
+            skipped.append(Skipped(edit_id, "That line was deleted after the suggestion."))
+            continue
+        if current != edit["before"]:
+            skipped.append(Skipped(edit_id, "That line changed after the suggestion."))
+            continue
+        after: Value = edit["after"]
+        if edit_id in edited and isinstance(after, str):
+            after = " ".join(edited[edit_id].split())
+            if not after:
+                skipped.append(Skipped(edit_id, "Your edited text is empty."))
+                continue
+        changes.append((edit["path"], after))
+        applied.append(edit_id)
+    return with_edits(raw_data, changes), applied, skipped

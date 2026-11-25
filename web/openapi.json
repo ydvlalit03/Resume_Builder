@@ -598,6 +598,96 @@
         "title": "ApplicationUpdate",
         "type": "object"
       },
+      "ApplyRequest": {
+        "properties": {
+          "accepted_edit_ids": {
+            "examples": [
+              [
+                "e1",
+                "e3"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Accepted Edit Ids",
+            "type": "array"
+          },
+          "edited": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "edit_id -> the user's own wording, replacing that edit's `after`",
+            "title": "Edited",
+            "type": "object"
+          },
+          "role_label": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Label"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: \"<title> (tailored)\"",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "accepted_edit_ids"
+        ],
+        "title": "ApplyRequest",
+        "type": "object"
+      },
+      "ApplyResponse": {
+        "properties": {
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/TailorProposalResponse"
+          },
+          "resume": {
+            "$ref": "#/components/schemas/ResumeSummary",
+            "description": "The new version"
+          },
+          "skipped": {
+            "description": "Accepted edits whose line changed since",
+            "items": {
+              "$ref": "#/components/schemas/SkippedEdit"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "resume",
+          "applied",
+          "skipped",
+          "proposal"
+        ],
+        "title": "ApplyResponse",
+        "type": "object"
+      },
       "Basics": {
         "additionalProperties": false,
         "properties": {
@@ -2492,6 +2582,24 @@
           "points"
         ],
         "title": "SkillOut",
+        "type": "object"
+      },
+      "SkippedEdit": {
+        "properties": {
+          "edit_id": {
+            "title": "Edit Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edit_id",
+          "reason"
+        ],
+        "title": "SkippedEdit",
         "type": "object"
       },
       "Span": {
@@ -4785,6 +4893,110 @@
           }
         },
         "summary": "Get Proposal",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/api/v1/tailor/{proposal_id}/apply": {
+      "post": {
+        "description": "Create a new resume version with the accepted edits; the original is untouched.\n\nAn edit is skipped (and listed in `skipped`) when its line changed or was deleted\nafter the proposal was made. 409 if the proposal was already applied or nothing is\nleft to apply.",
+        "operationId": "apply_proposal_api_v1_tailor__proposal_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Daily AI limit reached"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model gave no usable answer"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The model is unavailable"
+          }
+        },
+        "summary": "Apply Proposal",
         "tags": [
           "tailor"
         ]

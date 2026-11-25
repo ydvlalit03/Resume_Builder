@@ -490,6 +490,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tailor/{proposal_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Proposal
+         * @description Create a new resume version with the accepted edits; the original is untouched.
+         *
+         *     An edit is skipped (and listed in `skipped`) when its line changed or was deleted
+         *     after the proposal was made. 409 if the proposal was already applied or nothing is
+         *     left to apply.
+         */
+        post: operations["apply_proposal_api_v1_tailor__proposal_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates": {
         parameters: {
             query?: never;
@@ -709,6 +733,44 @@ export interface components {
             title?: string | null;
             /** Url */
             url?: string | null;
+        };
+        /** ApplyRequest */
+        ApplyRequest: {
+            /**
+             * Accepted Edit Ids
+             * @example [
+             *       "e1",
+             *       "e3"
+             *     ]
+             */
+            accepted_edit_ids: string[];
+            /**
+             * Edited
+             * @description edit_id -> the user's own wording, replacing that edit's `after`
+             */
+            edited?: {
+                [key: string]: string;
+            };
+            /** Role Label */
+            role_label?: string | null;
+            /**
+             * Title
+             * @description Default: "<title> (tailored)"
+             */
+            title?: string | null;
+        };
+        /** ApplyResponse */
+        ApplyResponse: {
+            /** Applied */
+            applied: string[];
+            proposal: components["schemas"]["TailorProposalResponse"];
+            /** @description The new version */
+            resume: components["schemas"]["ResumeSummary"];
+            /**
+             * Skipped
+             * @description Accepted edits whose line changed since
+             */
+            skipped: components["schemas"]["SkippedEdit"][];
         };
         /** Basics */
         Basics: {
@@ -1419,6 +1481,13 @@ export interface components {
             status: "demonstrated" | "listed" | "missing";
             /** Weight */
             weight: number;
+        };
+        /** SkippedEdit */
+        SkippedEdit: {
+            /** Edit Id */
+            edit_id: string;
+            /** Reason */
+            reason: string;
         };
         /** Span */
         Span: {
@@ -2911,6 +2980,86 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Daily AI limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model gave no usable answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_proposal_api_v1_tailor__proposal_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

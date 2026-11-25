@@ -372,3 +372,131 @@ def test_reprompt_only_replaces_the_broken_edits(
     edits = edits_by_path(body)
     assert edits["internships[intern_1].bullets[b_int_2].text"]["after"] == fine
     assert "positions[pos_1].bullets[b_pos_1].text" not in edits
+
+
+# ------------------------------------------------------------------ apply (T5.3)
+
+FINE_INT_2 = "Optimized quantized sentence-transformer models, boosting recall@5 by [X%]."
+B_INT_2 = "internships[intern_1].bullets[b_int_2].text"
+
+
+@pytest.fixture
+def proposal(client: TestClient, make_resume: Any, fake_llm: FakeLLMClient) -> dict[str, Any]:
+    fake_llm.answer(
+        {
+            "edits": [
+                {"target": "b_prj_1", "after": GOOD_PRJ_1, "reason": "RAG"},
+                {"target": "b_int_2", "after": FINE_INT_2, "reason": "recall"},
+            ]
+        }
+    )
+    body: dict[str, Any] = post_tailor(client, make_resume()).json()
+    return body
+
+
+def ids(body: dict[str, Any]) -> dict[str, str]:
+    return {e["path"]: e["edit_id"] for e in body["edits"]}
+
+
+def apply(client: TestClient, proposal_id: str, **body: Any) -> Any:
+    return client.post(f"/api/v1/tailor/{proposal_id}/apply", json=body)
+
+
+@pytest.mark.integration
+def test_apply_creates_a_new_version_and_leaves_the_original(
+    client: TestClient, proposal: dict[str, Any]
+) -> None:
+    e = ids(proposal)
+    accepted = [e[B_PRJ_1], e["skills[sk_frameworks].items"]]
+
+    resp = apply(client, proposal["id"], accepted_edit_ids=accepted)
+
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["applied"] == accepted and body["skipped"] == []
+    new = client.get(f"/api/v1/resumes/{body['resume']['id']}").json()
+    assert new["title"] == "ML (tailored)"
+    assert new["duplicated_from"] == proposal["resume_id"]
+    assert new["data"]["projects"][0]["bullets"][0]["text"] == GOOD_PRJ_1
+    assert new["data"]["skills"][1]["items"][:2] == ["PyTorch", "LangChain"]
+    assert new["data"]["internships"][0]["bullets"][1]["text"].startswith("Tuned")  # rejected
+    old = client.get(f"/api/v1/resumes/{proposal['resume_id']}").json()
+    assert old["data"]["projects"][0]["bullets"][0]["text"].startswith("Developed")
+    assert body["proposal"]["status"] == "applied"
+    assert body["proposal"]["applied_resume_id"] == new["id"]
+
+    again = apply(client, proposal["id"], accepted_edit_ids=accepted)
+    assert again.status_code == 409
+
+
+@pytest.mark.integration
+def test_apply_uses_the_users_own_wording(client: TestClient, proposal: dict[str, Any]) -> None:
+    e = ids(proposal)
+    mine = "Optimized   quantized models, lifting recall@5 by [X%]."
+    body = apply(
+        client,
+        proposal["id"],
+        accepted_edit_ids=[e[B_INT_2]],
+        edited={e[B_INT_2]: mine},
+        title="ML for Acme",
+    ).json()
+    new = client.get(f"/api/v1/resumes/{body['resume']['id']}").json()
+    assert new["title"] == "ML for Acme"
+    assert new["data"]["internships"][0]["bullets"][1]["text"] == (
+        "Optimized quantized models, lifting recall@5 by [X%]."
+    )
+
+
+@pytest.mark.integration
+def test_lines_changed_since_the_proposal_are_skipped(
+    client: TestClient, proposal: dict[str, Any]
+) -> None:
+    e = ids(proposal)
+    resume = client.get(f"/api/v1/resumes/{proposal['resume_id']}").json()
+    resume["data"]["projects"][0]["bullets"][0]["text"] = "Rewrote this myself."
+    saved = client.put(
+        f"/api/v1/resumes/{resume['id']}/data",
+        json={"version": resume["version"], "data": resume["data"]},
+    )
+    assert saved.status_code == 200
+
+    body = apply(client, proposal["id"], accepted_edit_ids=[e[B_PRJ_1], e[B_INT_2]]).json()
+
+    assert body["applied"] == [e[B_INT_2]]
+    assert body["skipped"] == [
+        {"edit_id": e[B_PRJ_1], "reason": "That line changed after the suggestion."}
+    ]
+    new = client.get(f"/api/v1/resumes/{body['resume']['id']}").json()
+    assert new["data"]["projects"][0]["bullets"][0]["text"] == "Rewrote this myself."
+
+    # A proposal is applied once.
+    assert apply(client, proposal["id"], accepted_edit_ids=[e[B_INT_2]]).status_code == 409
+
+
+@pytest.mark.integration
+def test_all_stale_is_409_and_unknown_ids_422(client: TestClient, proposal: dict[str, Any]) -> None:
+    e = ids(proposal)
+    resume = client.get(f"/api/v1/resumes/{proposal['resume_id']}").json()
+    resume["data"]["projects"][0]["bullets"] = resume["data"]["projects"][0]["bullets"][1:]
+    client.put(
+        f"/api/v1/resumes/{resume['id']}/data",
+        json={"version": resume["version"], "data": resume["data"]},
+    )
+
+    stale = apply(client, proposal["id"], accepted_edit_ids=[e[B_PRJ_1]])
+    assert stale.status_code == 409
+    assert stale.json()["type"] == "tailor_conflict"
+    assert client.get(f"/api/v1/tailor/{proposal['id']}").json()["status"] == "pending"
+
+    unknown = apply(client, proposal["id"], accepted_edit_ids=["e99"])
+    assert unknown.status_code == 422
+    assert apply(client, proposal["id"], accepted_edit_ids=[]).status_code == 422
+
+
+@pytest.mark.integration
+def test_apply_records_metrics(client: TestClient, proposal: dict[str, Any]) -> None:
+    e = ids(proposal)
+    body = apply(client, proposal["id"], accepted_edit_ids=[e[B_INT_2]]).json()
+    times = client.get("/api/v1/metrics/time-to-export").json()
+    # A tailored version counts as a duplicate: it starts the time-to-export clock (M4).
+    assert [v["title"] for v in times["versions"]] == [body["resume"]["title"]]

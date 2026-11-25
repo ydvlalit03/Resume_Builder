@@ -27,6 +27,7 @@ from app.adapters.github_client import (
 )
 from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
 from app.domain.resume_items import ItemNotFoundError
+from app.domain.tailor import TailorConflictError
 from app.services.ai_service import AIDailyCapError
 from app.services.template_registry import TemplateNotFoundError
 
@@ -117,6 +118,18 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content=error.model_dump(exclude_none=True),
+        )
+
+    @app.exception_handler(TailorConflictError)
+    async def tailor_conflict_handler(request: Request, exc: TailorConflictError) -> JSONResponse:
+        error = ErrorResponse(
+            type="tailor_conflict",
+            title="Cannot Apply These Edits",
+            status=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT, content=error.model_dump(exclude_none=True)
         )
 
     @app.exception_handler(TemplateNotFoundError)

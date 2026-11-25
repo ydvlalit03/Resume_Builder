@@ -387,3 +387,14 @@ class TailorRepository:
         if proposal is None:
             raise TailorProposalNotFoundError(f"Tailor proposal {proposal_id} not found")
         return proposal
+
+    async def mark_applied(
+        self, proposal: TailorProposal, accepted: list[str], resume_id: uuid.UUID
+    ) -> TailorProposal:
+        proposal.status = "applied"
+        proposal.accepted_edit_ids = accepted
+        proposal.applied_resume_id = resume_id
+        proposal.applied_at = func.now()
+        await self.session.flush()
+        await self.session.refresh(proposal)
+        return proposal
