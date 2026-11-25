@@ -217,10 +217,10 @@ def _resume_places(data: ResumeData) -> tuple[list[Evidence], list[Evidence]]:
 
 
 def _mentions(skill: JDSkill, text: str) -> bool:
-    return any(_mentions_name(name, text) for name in skill.options)
+    return any(mentions_name(name, text) for name in skill.options)
 
 
-def _mentions_name(name: str, text: str) -> bool:
+def mentions_name(name: str, text: str) -> bool:
     lexicon = load_lexicon()
     if name.lower() in lexicon.canonical:
         names = {lexicon.canonical[m[0].lower()] for m in lexicon.loose_re.finditer(text)}

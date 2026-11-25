@@ -84,7 +84,7 @@ class AIGeneration(Base):
     resume_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=True, index=True
     )
-    kind: Mapped[str] = mapped_column(String(32), nullable=False)  # bullets | transform | shorten
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)  # bullets | ... | match | tailor
     input_type: Mapped[str] = mapped_column(String(32), nullable=False)  # text | github | qa | ...
     input: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     output: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
@@ -174,3 +174,41 @@ class ApplicationEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class TailorProposal(Base):
+    """Proposed edits that tailor one resume to one job (T5.2, HLD §10).
+
+    Nothing here touches the resume. `edits` is the list the user reviews; applying the
+    accepted ones (T5.3) creates a new resume version and records it in `applied_resume_id`.
+    `base_version` is the resume's version when the edits were made, so a later apply can
+    tell which `before` values are stale.
+    """
+
+    __tablename__ = "tailor_proposals"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'applied')", name="ck_tailor_proposals_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    resume_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    generation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ai_generations.id", ondelete="SET NULL"), nullable=True
+    )
+    jd_text: Mapped[str] = mapped_column(Text, nullable=False)
+    base_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    edits: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    score_before: Mapped[int] = mapped_column(Integer, nullable=False)
+    score_after: Mapped[int] = mapped_column(Integer, nullable=False)  # if every edit is accepted
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    accepted_edit_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    applied_resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
