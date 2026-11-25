@@ -1,0 +1,23 @@
+[
+  {
+    "id": "aaa-111",
+    "text": "Software Engineering Intern",
+    "hostedUrl": "https://jobs.lever.co/beta/aaa-111",
+    "createdAt": 1795000000000,
+    "workplaceType": "hybrid",
+    "categories": {"commitment": "Internship", "location": "Bangalore, Karnataka", "team": "Engineering"},
+    "descriptionPlain": "Join our payments team. ",
+    "lists": [{"text": "What you'll do", "content": "<li>Write Python services</li><li>Ship features</li>"}],
+    "additionalPlain": "We hire freshers."
+  },
+  {
+    "id": "bbb-222",
+    "text": "Product Designer",
+    "hostedUrl": "https://jobs.lever.co/beta/bbb-222",
+    "createdAt": 1794000000000,
+    "workplaceType": "remote",
+    "categories": {"commitment": "Full-time", "allLocations": ["Remote"]},
+    "descriptionPlain": "Design things.",
+    "lists": []
+  }
+]

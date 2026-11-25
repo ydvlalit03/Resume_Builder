@@ -1,0 +1,43 @@
+{
+  "jobs": [
+    {
+      "id": 101,
+      "title": "Software Engineer, New Grad",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/101",
+      "location": {"name": "Bengaluru, India"},
+      "first_published": "2026-11-20T10:00:00-05:00",
+      "updated_at": "2026-11-21T10:00:00-05:00",
+      "departments": [{"id": 1, "name": "Engineering"}],
+      "content": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;Build APIs in &lt;strong&gt;Python&lt;/strong&gt; &amp;amp; Go.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;FastAPI&lt;/li&gt;&lt;li&gt;PostgreSQL&lt;/li&gt;&lt;/ul&gt;"
+    },
+    {
+      "id": 102,
+      "title": "Senior Backend Engineer",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/102",
+      "location": {"name": "Remote"},
+      "first_published": "2026-11-22T10:00:00Z",
+      "departments": [],
+      "content": "&lt;p&gt;Lead the platform team.&lt;/p&gt;"
+    },
+    {
+      "id": 103,
+      "title": "Machine Learning Engineer",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/103",
+      "location": {"name": "Remote - US"},
+      "first_published": "2026-11-23T10:00:00Z",
+      "departments": [],
+      "content": "&lt;p&gt;You have 5+ years of experience shipping ML systems.&lt;/p&gt;"
+    },
+    {
+      "id": 104,
+      "title": "Data Engineer",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/104",
+      "location": {"name": "Remote"},
+      "first_published": "2026-11-24T10:00:00Z",
+      "departments": [],
+      "content": "&lt;p&gt;0-2 years of experience. A 4-year degree helps.&lt;/p&gt;"
+    },
+    {"id": 105, "absolute_url": "https://boards.greenhouse.io/acme/jobs/105"}
+  ],
+  "meta": {"total": 5}
+}
