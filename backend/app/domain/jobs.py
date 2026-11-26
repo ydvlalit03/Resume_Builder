@@ -155,13 +155,18 @@ def plain(parts: Iterable[str | None]) -> str:
 # ------------------------------------------------------------------ query
 
 
+def keyword_in(keyword: str, title: str) -> bool:
+    """At a word start: "engineer" finds "Engineering", "ml" does not find "HTML"."""
+    pattern = r"(?<![a-z0-9])" + re.escape(keyword.lower())
+    return re.search(pattern, title.lower()) is not None
+
+
 def matches(job: Job, query: JobQuery) -> bool:
     if job.level not in query.levels:
         return False
     if query.remote_only and job.work_mode != "remote":
         return False
-    title = job.title.lower()
-    if query.keywords and not any(k.lower() in title for k in query.keywords):
+    if query.keywords and not any(keyword_in(k, job.title) for k in query.keywords):
         return False
     if query.locations:
         place = job.location.lower()
@@ -220,15 +225,24 @@ _FRESHER_FIRST: dict[Level, int] = {"intern": 0, "entry": 0, "unspecified": 1, "
 def merge_and_rank(results: Iterable[SearchResult], yc: frozenset[str]) -> list[RankedJob]:
     """All sources' jobs, each posting once, best first (HLD §10).
 
-    Duplicates (same company and title, e.g. a Stripe job from Greenhouse and again via
-    Adzuna) keep the copy with the full description. Order: YC companies, then roles
+    Duplicates across sources (same company, title and place, e.g. a Stripe job from
+    Greenhouse and again via Adzuna) keep the copy with the full description. Within one
+    source every posting is kept. Order: YC companies, then roles
     that say intern or entry level, then newest.
     """
-    best: dict[tuple[str, str, str], Job] = {}
+    best: dict[tuple[str, ...], Job] = {}
     for result in results:
         for job in result.jobs:
-            key = (company_key(job.company), _title_key(job.title), company_key(job.location))
+            key: tuple[str, ...] = (
+                company_key(job.company),
+                _title_key(job.title),
+                company_key(job.location),
+            )
             kept = best.get(key)
+            if kept is not None and kept.source == job.source:
+                # Same title twice on one board (two teams): two real postings.
+                key = (*key, job.source, job.external_id)
+                kept = None
             if kept is None or (kept.description_is_snippet and not job.description_is_snippet):
                 best[key] = job
     ranked = [RankedJob(j, company_key(j.company) in yc) for j in best.values()]

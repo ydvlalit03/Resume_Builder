@@ -180,6 +180,10 @@ def test_query_filters() -> None:
     assert not matches(job(), JobQuery(remote_only=True))
     assert matches(job(title="Data Engineer"), JobQuery(keywords=("data", "ml")))
     assert not matches(job(title="Recruiter"), JobQuery(keywords=("engineer",)))
+    assert matches(job(title="Engineering Intern"), JobQuery(keywords=("engineer",)))
+    assert not matches(job(title="HTML Email Designer"), JobQuery(keywords=("ml",)))
+    assert not matches(job(title="Supply Chain Analyst"), JobQuery(keywords=("ai",)))
+    assert matches(job(title="AI/ML Engineer"), JobQuery(keywords=("ml",)))
 
 
 def test_starter_board_list_loads() -> None:
@@ -426,3 +430,9 @@ def test_duplicates_keep_the_full_description() -> None:
     )
     ranked = merge_and_rank([SearchResult(jobs=[snippet]), SearchResult(jobs=[full])], frozenset())
     assert [r.job.external_id for r in ranked] == ["g"]
+
+
+def test_same_title_twice_on_one_board_is_two_postings() -> None:
+    a = job(external_id="1", title="Software Engineer")
+    b = job(external_id="2", title="Software Engineer")
+    assert len(merge_and_rank([SearchResult(jobs=[a, b])], frozenset())) == 2

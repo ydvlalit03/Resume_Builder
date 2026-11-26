@@ -76,7 +76,12 @@ export function Editor({ id }: { id: string }) {
 
 function EditorForm({ resume }: { resume: ResumeResponse }) {
   const form = useForm<ResumeForm>({ defaultValues: toForm(resume.data) });
-  const [tab, setTab] = useState<string>("basics");
+  // ?tab=match opens a tab directly (the Jobs page links here). This form only renders
+  // in the browser, after the resume loads, so `window` is always there.
+  const [tab, setTab] = useState<string>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    return wanted && TABS.some((t) => t.value === wanted) ? wanted : "basics";
+  });
   const compile = useCompile(resume.id);
   // Recompile 2 s after each successful save (HLD §9), never on unsaved or invalid input.
   const autosave = useAutosave({ resume, form, onSaved: compile.schedule });

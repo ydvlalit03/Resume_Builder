@@ -42,6 +42,21 @@ class Settings(BaseSettings):
     adzuna_country: str = "in"  # in, gb, us, ... (the API's country code)
     adzuna_max_calls_per_search: int = 10
 
+    # Scheduled job fetch (T5.6). Every board and Adzuna are searched with these keywords
+    # (matched at a word start in the title) and locations (remote-anywhere jobs always
+    # pass). All levels are stored; GET /jobs filters by level.
+    jobs_fetch_enabled: bool = True  # never runs when env == "test"
+    jobs_fetch_interval_hours: float = 24.0
+    jobs_keywords: list[str] = [
+        "engineer", "developer", "software", "sde", "data", "machine learning", "ml", "ai",
+        "backend", "frontend", "full stack", "fullstack", "scientist", "analyst", "devops",
+        "cloud", "security", "research",
+    ]  # fmt: skip
+    jobs_locations: list[str] = [
+        "india", "bengaluru", "bangalore", "hyderabad", "pune", "chennai", "mumbai",
+        "gurugram", "gurgaon", "noida", "delhi", "kolkata", "ahmedabad",
+    ]  # fmt: skip
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -1,5 +1,6 @@
 /** Query keys and query/mutation functions, one place per resource. */
 import { api, unwrap, type Schemas } from "./client";
+import type { paths } from "./schema";
 
 export const queryKeys = {
   resumes: ["resumes"] as const,
@@ -9,7 +10,11 @@ export const queryKeys = {
   applications: ["applications"] as const,
   responseRates: ["metrics", "applications"] as const,
   application: (id: string) => ["applications", id] as const,
+  jobs: ["jobs"] as const,
+  jobList: (params: JobListParams) => ["jobs", "list", params] as const,
 };
+
+export type JobListParams = NonNullable<paths["/api/v1/jobs"]["get"]["parameters"]["query"]>;
 
 export function listResumes() {
   return unwrap(api.GET("/api/v1/resumes"));
@@ -124,4 +129,16 @@ export function applyTailor(proposalId: string, body: Schemas["ApplyRequest"]) {
       body,
     }),
   );
+}
+
+export function listJobs(query: JobListParams) {
+  return unwrap(api.GET("/api/v1/jobs", { params: { query } }));
+}
+
+export function getJob(id: string) {
+  return unwrap(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: id } } }));
+}
+
+export function refreshJobs() {
+  return unwrap(api.POST("/api/v1/jobs/refresh"));
 }

@@ -15,6 +15,7 @@ from app.adapters.compiler_client import (
 from app.adapters.db.repo import (
     ApplicationNotFoundError,
     GenerationNotFoundError,
+    JobNotFoundError,
     ResumeNotFoundError,
     StaleVersionError,
     TailorProposalNotFoundError,
@@ -29,6 +30,7 @@ from app.adapters.llm_client import LLMBadOutputError, LLMUnavailableError
 from app.domain.resume_items import ItemNotFoundError
 from app.domain.tailor import TailorConflictError
 from app.services.ai_service import AIDailyCapError
+from app.services.job_fetch_service import JobFetchBusyError
 from app.services.template_registry import TemplateNotFoundError
 
 
@@ -125,6 +127,30 @@ def register_error_handlers(app: FastAPI) -> None:
         error = ErrorResponse(
             type="tailor_conflict",
             title="Cannot Apply These Edits",
+            status=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT, content=error.model_dump(exclude_none=True)
+        )
+
+    @app.exception_handler(JobNotFoundError)
+    async def job_not_found_handler(request: Request, exc: JobNotFoundError) -> JSONResponse:
+        error = ErrorResponse(
+            type="job_not_found",
+            title="Job Not Found",
+            status=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND, content=error.model_dump(exclude_none=True)
+        )
+
+    @app.exception_handler(JobFetchBusyError)
+    async def job_fetch_busy_handler(request: Request, exc: JobFetchBusyError) -> JSONResponse:
+        error = ErrorResponse(
+            type="job_fetch_busy",
+            title="Job Fetch Already Running",
             status=status.HTTP_409_CONFLICT,
             detail=str(exc),
         )

@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -212,3 +214,54 @@ class TailorProposal(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class JobPosting(Base):
+    """A job from a board or aggregator (T5.6), stored once per (source, external_id).
+
+    The scheduled fetch upserts every posting it sees (`last_seen_at`) and sets
+    `closed_at` when a board stops listing it, so GET /jobs only shows open roles.
+    """
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_jobs_source_external_id"),
+        Index("ix_jobs_open_posted", "closed_at", "posted_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    company: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    location: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    work_mode: Mapped[str] = mapped_column(String(10), nullable=False)
+    level: Mapped[str] = mapped_column(String(12), nullable=False)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    description_is_snippet: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    team: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    employment: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    yc: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class JobFetchRun(Base):
+    """One run of the job fetch, scheduled or manual (T5.6): what it found and what failed."""
+
+    __tablename__ = "job_fetch_runs"
+    __table_args__ = (Index("ix_job_fetch_runs_started_at", "started_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    trigger: Mapped[str] = mapped_column(String(16), nullable=False)  # schedule | manual
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sources: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    found: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    new: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    closed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failures: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)

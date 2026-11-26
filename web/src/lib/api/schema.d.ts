@@ -177,6 +177,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Open jobs, best first: YC companies, then intern or entry roles, then newest.
+         */
+        get: operations["list_jobs_api_v1_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Jobs
+         * @description Fetch now instead of waiting for the schedule (takes ~15-30 s). Each run uses
+         *     Adzuna calls from the free plan, when Adzuna is configured.
+         */
+        post: operations["refresh_jobs_api_v1_jobs_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_v1_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/match": {
         parameters: {
             query?: never;
@@ -603,6 +661,11 @@ export interface components {
             /** Company */
             company: string;
             /**
+             * Job Id
+             * @description The job from GET /jobs, if any
+             */
+            job_id?: string | null;
+            /**
              * Notes
              * @default
              */
@@ -650,6 +713,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Job Id */
+            job_id?: string | null;
             /** Notes */
             notes: string;
             /** Resume Id */
@@ -689,6 +754,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Job Id */
+            job_id?: string | null;
             /** Notes */
             notes: string;
             /** Resume Id */
@@ -968,6 +1035,36 @@ export interface components {
             /** Where */
             where: string;
         };
+        /** FetchRunOut */
+        FetchRunOut: {
+            /** Closed */
+            closed: number;
+            /** Failures */
+            failures: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /** Found */
+            found: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** New */
+            new: number;
+            /** Sources */
+            sources: string[];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "schedule" | "manual";
+        };
         /** FixedViolation */
         FixedViolation: {
             /**
@@ -1073,6 +1170,116 @@ export interface components {
             role: string;
             /** Start */
             start: string;
+        };
+        /** JobDetail */
+        JobDetail: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Description
+             * @description Plain text, ready for /match and /tailor
+             */
+            description: string;
+            /**
+             * Description Is Snippet
+             * @description Only a ~500-character snippet: open `url` for the full description
+             */
+            description_is_snippet: boolean;
+            /** Employment */
+            employment: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "intern" | "entry" | "unspecified" | "senior";
+            /** Location */
+            location: string;
+            /** Posted At */
+            posted_at: string | null;
+            /** Source */
+            source: string;
+            /** Team */
+            team: string | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "remote" | "hybrid" | "onsite" | "unknown";
+            /** Yc */
+            yc: boolean;
+        };
+        /** JobList */
+        JobList: {
+            /** Items */
+            items: components["schemas"]["JobSummary"][];
+            /** @description The latest fetch, to show freshness */
+            last_run: components["schemas"]["FetchRunOut"] | null;
+            /** Total */
+            total: number;
+        };
+        /** JobSummary */
+        JobSummary: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Description Is Snippet
+             * @description Only a ~500-character snippet: open `url` for the full description
+             */
+            description_is_snippet: boolean;
+            /** Employment */
+            employment: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "intern" | "entry" | "unspecified" | "senior";
+            /** Location */
+            location: string;
+            /** Posted At */
+            posted_at: string | null;
+            /** Source */
+            source: string;
+            /** Team */
+            team: string | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "remote" | "hybrid" | "onsite" | "unknown";
+            /** Yc */
+            yc: boolean;
         };
         /** Layout */
         Layout: {
@@ -2272,6 +2479,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_jobs_get: {
+        parameters: {
+            query?: {
+                /** @description Default: intern, entry and unspecified (no senior roles) */
+                level?: ("intern" | "entry" | "unspecified" | "senior")[] | null;
+                /** @description Remote only */
+                remote?: boolean;
+                /** @description YC companies only */
+                yc?: boolean;
+                /** @description In title or company */
+                q?: string | null;
+                /** @description In the location; remote jobs always match */
+                location?: string | null;
+                include_closed?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_jobs_api_v1_jobs_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FetchRunOut"];
+                };
+            };
+            /** @description A fetch is already running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_job_api_v1_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

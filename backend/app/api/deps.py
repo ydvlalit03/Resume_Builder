@@ -7,17 +7,21 @@ from app.adapters.compiler_client import Compiler
 from app.adapters.db.repo import (
     AIRepository,
     ApplicationRepository,
+    JobRepository,
     MetricRepository,
     ResumeRepository,
     TailorRepository,
 )
 from app.adapters.github_client import GitHubClient
+from app.adapters.job_sources import JobSource, load_boards, load_yc
 from app.adapters.llm_client import LLMClient
 from app.adapters.pdf_cache import PdfCache
 from app.config import Settings, get_settings
 from app.db import get_session
+from app.domain.jobs import JobQuery
 from app.services.ai_service import AIService
 from app.services.compile_service import CompileService
+from app.services.job_fetch_service import JobFetchService
 from app.services.match_service import MatchService
 from app.services.render_service import RenderService, get_render_service
 from app.services.tailor_service import TailorService
@@ -42,6 +46,10 @@ async def get_ai_repo(session: SessionDep) -> AIRepository:
 
 async def get_application_repo(session: SessionDep) -> ApplicationRepository:
     return ApplicationRepository(session)
+
+
+async def get_job_repo(session: SessionDep) -> JobRepository:
+    return JobRepository(session)
 
 
 async def get_tailor_repo(session: SessionDep) -> TailorRepository:
@@ -70,6 +78,7 @@ MetricRepoDep = Annotated[MetricRepository, Depends(get_metric_repo)]
 AIRepoDep = Annotated[AIRepository, Depends(get_ai_repo)]
 ApplicationRepoDep = Annotated[ApplicationRepository, Depends(get_application_repo)]
 TailorRepoDep = Annotated[TailorRepository, Depends(get_tailor_repo)]
+JobRepoDep = Annotated[JobRepository, Depends(get_job_repo)]
 TemplateRegistryDep = Annotated[TemplateRegistry, Depends(get_template_registry)]
 RenderServiceDep = Annotated[RenderService, Depends(get_render_service)]
 CompilerDep = Annotated[Compiler, Depends(get_compiler)]
@@ -120,3 +129,34 @@ def get_tailor_service(
 
 
 TailorServiceDep = Annotated[TailorService, Depends(get_tailor_service)]
+
+
+def get_job_sources(request: Request) -> list[JobSource]:
+    return cast(list[JobSource], request.app.state.job_sources)
+
+
+def build_job_fetch_service(
+    sources: list[JobSource], repo: JobRepository, settings: Settings
+) -> JobFetchService:
+    """Also used by the scheduler (main.py), which has no request."""
+    return JobFetchService(sources, repo, load_boards(), load_yc(), job_query(settings))
+
+
+def job_query(settings: Settings) -> JobQuery:
+    # Store every level; GET /jobs filters. Keywords and places come from settings.
+    return JobQuery(
+        keywords=tuple(settings.jobs_keywords),
+        levels=frozenset({"intern", "entry", "unspecified", "senior"}),
+        locations=tuple(settings.jobs_locations),
+    )
+
+
+def get_job_fetch_service(
+    sources: Annotated[list[JobSource], Depends(get_job_sources)],
+    repo: JobRepoDep,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> JobFetchService:
+    return build_job_fetch_service(sources, repo, settings)
+
+
+JobFetchServiceDep = Annotated[JobFetchService, Depends(get_job_fetch_service)]
