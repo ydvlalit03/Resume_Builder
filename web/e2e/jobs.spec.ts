@@ -14,6 +14,8 @@ test.afterEach(async ({ request }) => {
   await deleteResume(request, resumeId);
 });
 
+const STRIPE_ID = "aaaaaaaa-0000-4000-8000-000000000001";
+
 const job = (over: Record<string, unknown>) => ({
   source: "greenhouse",
   url: "https://boards.greenhouse.io/acme/jobs/1",
@@ -32,7 +34,7 @@ const job = (over: Record<string, unknown>) => ({
 
 const JOBS = [
   job({
-    id: "aaaaaaaa-0000-4000-8000-000000000001",
+    id: STRIPE_ID,
     company: "Stripe",
     title: "Software Engineer, New Grad",
     level: "entry",
@@ -102,7 +104,7 @@ test("browse jobs, save one, and open one in Job match (T5.6)", async ({ page })
     title: "Software Engineer, New Grad",
     stage: "saved",
     source: "Greenhouse",
-    job_id: JOBS[0].id,
+    job_id: STRIPE_ID,
   });
 
   await stripe.getByLabel(/Resume to match with Stripe/).selectOption({ label: resumeTitle });
