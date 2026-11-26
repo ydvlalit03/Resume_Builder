@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from app.adapters.db.models import Application
 from app.adapters.db.repo import ResumeRepository
-from app.api.deps import ApplicationRepoDep, ResumeRepoDep
+from app.api.deps import ApplicationRepoDep, JobRepoDep, ResumeRepoDep
 from app.api.errors import ErrorResponse
 from app.domain.applications import Stage
 
@@ -35,6 +35,7 @@ class ApplicationCreate(BaseModel):
     )
     source: str | None = Field(default=None, max_length=100, examples=["LinkedIn", "Referral"])
     notes: str = Field(default="", max_length=5000)
+    job_id: uuid.UUID | None = Field(default=None, description="The job from GET /jobs, if any")
 
 
 class ApplicationUpdate(BaseModel):
@@ -69,6 +70,7 @@ class ApplicationResponse(BaseModel):
     url: str | None
     resume_id: uuid.UUID | None
     resume_title: str | None = None
+    job_id: uuid.UUID | None = None
     stage: Stage
     applied_at: datetime | None
     source: str | None
@@ -104,10 +106,13 @@ async def create_application(
     response: Response,
     repo: ApplicationRepoDep,
     resumes: ResumeRepoDep,
+    jobs: JobRepoDep,
 ) -> ApplicationResponse:
     """Add a card. Applications created in a submitted stage get `applied_at` = now
     unless you give a date, so past applications can be logged for the baseline."""
     await _ensure_resume(resumes, body.resume_id)
+    if body.job_id is not None:
+        await jobs.get(body.job_id)  # 404 for an unknown job
     data = body.model_dump()
     data["url"] = str(body.url) if body.url else None
     created = await repo.create(**data)

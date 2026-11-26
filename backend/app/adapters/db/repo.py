@@ -1,21 +1,26 @@
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.adapters.db.models import (
     AIGeneration,
     Application,
     ApplicationEvent,
     BulletEvent,
+    JobFetchRun,
+    JobPosting,
     MetricEvent,
     Resume,
     TailorProposal,
 )
 from app.domain.applications import SUBMITTED
+from app.domain.jobs import Job
 
 
 class ResumeNotFoundError(Exception):
@@ -398,3 +403,169 @@ class TailorRepository:
         await self.session.flush()
         await self.session.refresh(proposal)
         return proposal
+
+
+class JobNotFoundError(Exception):
+    """No job with this id."""
+
+
+@dataclass(frozen=True)
+class JobFilters:
+    levels: tuple[str, ...] = ("intern", "entry", "unspecified")
+    remote_only: bool = False
+    yc_only: bool = False
+    q: str | None = None  # in title or company
+    location: str | None = None  # in location; remote jobs always pass
+    include_closed: bool = False
+
+
+# Same order as domain.jobs.merge_and_rank: YC, then roles that say intern or entry, newest.
+_LEVEL_RANK = case(
+    (JobPosting.level.in_(("intern", "entry")), 0),
+    (JobPosting.level == "unspecified", 1),
+    else_=2,
+)
+
+# Only one job fetch at a time, across processes (key is arbitrary but fixed).
+JOB_FETCH_LOCK = 52_0006
+
+
+class JobRepository:
+    """Stored job postings and fetch runs (T5.6)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def try_lock(self) -> bool:
+        """Transaction-scoped advisory lock: released on commit or rollback."""
+        result = await self.session.execute(
+            text("SELECT pg_try_advisory_xact_lock(:key)"), {"key": JOB_FETCH_LOCK}
+        )
+        return bool(result.scalar_one())
+
+    async def upsert(self, jobs: list[tuple[Job, bool]], seen_at: datetime) -> int:
+        """Insert or refresh (job, yc) pairs; returns how many were new."""
+        new = 0
+        by_source: dict[str, list[tuple[Job, bool]]] = {}
+        for job, yc in jobs:
+            by_source.setdefault(job.source, []).append((job, yc))
+        for source, items in by_source.items():
+            ids = [j.external_id for j, _ in items]
+            existing = {
+                row.external_id: row
+                for row in (
+                    await self.session.execute(
+                        select(JobPosting).where(
+                            JobPosting.source == source, JobPosting.external_id.in_(ids)
+                        )
+                    )
+                ).scalars()
+            }
+            for job, yc in items:
+                fields = {
+                    "company": job.company[:200],
+                    "title": job.title[:300],
+                    "url": job.url,
+                    "location": job.location[:300],
+                    "work_mode": job.work_mode,
+                    "level": job.level,
+                    "posted_at": job.posted_at,
+                    "description": job.description,
+                    "description_is_snippet": job.description_is_snippet,
+                    "team": (job.team or None) and job.team[:200],
+                    "employment": (job.employment or None) and job.employment[:50],
+                    "yc": yc,
+                    "last_seen_at": seen_at,
+                    "closed_at": None,
+                }
+                row = existing.get(job.external_id)
+                if row is None:
+                    self.session.add(
+                        JobPosting(
+                            source=source,
+                            external_id=job.external_id,
+                            first_seen_at=seen_at,
+                            **fields,
+                        )
+                    )
+                    new += 1
+                else:
+                    for key, value in fields.items():
+                        setattr(row, key, value)
+        await self.session.flush()
+        return new
+
+    async def close_unseen(
+        self, source: str, companies: list[str] | None, seen_before: datetime, now: datetime
+    ) -> int:
+        """Close open jobs of `source` (only these companies, if given) not seen since
+        `seen_before`. Returns how many were closed."""
+        stmt = (
+            update(JobPosting)
+            .where(
+                JobPosting.source == source,
+                JobPosting.closed_at.is_(None),
+                JobPosting.last_seen_at < seen_before,
+            )
+            .values(closed_at=now)
+        )
+        if companies is not None:
+            stmt = stmt.where(JobPosting.company.in_(companies))
+        result = await self.session.execute(stmt)
+        return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+    async def list(
+        self, filters: JobFilters, limit: int, offset: int
+    ) -> tuple[list[JobPosting], int]:
+        conditions: list[ColumnElement[bool]] = [JobPosting.level.in_(filters.levels)]
+        if not filters.include_closed:
+            conditions.append(JobPosting.closed_at.is_(None))
+        if filters.remote_only:
+            conditions.append(JobPosting.work_mode == "remote")
+        if filters.yc_only:
+            conditions.append(JobPosting.yc.is_(True))
+        if filters.q:
+            like = f"%{filters.q}%"
+            conditions.append(or_(JobPosting.title.ilike(like), JobPosting.company.ilike(like)))
+        if filters.location:
+            conditions.append(
+                or_(
+                    JobPosting.location.ilike(f"%{filters.location}%"),
+                    JobPosting.work_mode == "remote",
+                )
+            )
+        total = (
+            await self.session.execute(
+                select(func.count()).select_from(JobPosting).where(*conditions)
+            )
+        ).scalar_one()
+        stmt = (
+            select(JobPosting)
+            .where(*conditions)
+            .order_by(
+                JobPosting.yc.desc(),
+                _LEVEL_RANK,
+                JobPosting.posted_at.desc().nulls_last(),
+                JobPosting.id,
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        rows = list((await self.session.execute(stmt)).scalars().all())
+        return rows, int(total)
+
+    async def get(self, job_id: uuid.UUID) -> JobPosting:
+        job = await self.session.get(JobPosting, job_id)
+        if job is None:
+            raise JobNotFoundError(f"Job {job_id} not found")
+        return job
+
+    async def start_run(self, trigger: str, started_at: datetime) -> JobFetchRun:
+        run = JobFetchRun(trigger=trigger, started_at=started_at, sources=[], failures=[])
+        self.session.add(run)
+        await self.session.flush()
+        return run
+
+    async def latest_run(self) -> JobFetchRun | None:
+        stmt = select(JobFetchRun).order_by(JobFetchRun.started_at.desc()).limit(1)
+        return (await self.session.execute(stmt)).scalars().first()

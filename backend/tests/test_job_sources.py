@@ -7,21 +7,30 @@ from typing import Any
 
 import httpx2
 import pytest
+from pydantic import SecretStr
 
 from app.adapters.job_sources import (
     BOARDS_PATH,
+    YC_PATH,
+    AdzunaSource,
     Board,
     GreenhouseSource,
     LeverSource,
+    build_sources,
     load_boards,
+    load_yc,
 )
+from app.config import Settings
 from app.domain.jobs import (
     FRESHER_LEVELS,
     Job,
     JobQuery,
+    SearchResult,
     classify_level,
+    company_key,
     html_to_text,
     matches,
+    merge_and_rank,
     min_years,
     remote_anywhere,
     work_mode,
@@ -171,6 +180,10 @@ def test_query_filters() -> None:
     assert not matches(job(), JobQuery(remote_only=True))
     assert matches(job(title="Data Engineer"), JobQuery(keywords=("data", "ml")))
     assert not matches(job(title="Recruiter"), JobQuery(keywords=("engineer",)))
+    assert matches(job(title="Engineering Intern"), JobQuery(keywords=("engineer",)))
+    assert not matches(job(title="HTML Email Designer"), JobQuery(keywords=("ml",)))
+    assert not matches(job(title="Supply Chain Analyst"), JobQuery(keywords=("ai",)))
+    assert matches(job(title="AI/ML Engineer"), JobQuery(keywords=("ml",)))
 
 
 def test_starter_board_list_loads() -> None:
@@ -264,3 +277,162 @@ async def test_search_applies_the_query() -> None:
     result = await GreenhouseSource(client, [Board("acme", "Acme")]).search(query)
     # 102 senior, 103 senior and US-only remote; 104 is remote anywhere.
     assert [j.external_id for j in result.jobs] == ["104", "101"]
+
+
+# ------------------------------------------------------------------ Adzuna (T5.5)
+
+
+def adzuna_page(n: int) -> dict[str, Any]:
+    """A full page (50 results) so the source asks for the next one."""
+    return {
+        "results": [
+            {
+                "id": f"p{n}-{i}",
+                "title": f"Software Engineer {n}-{i}",
+                "redirect_url": f"https://www.adzuna.in/land/ad/p{n}-{i}",
+                "company": {"display_name": f"Co {i}"},
+                "location": {"display_name": "Pune"},
+            }
+            for i in range(AdzunaSource.PER_PAGE)
+        ]
+    }
+
+
+async def test_adzuna_normalises_results_and_sends_one_query() -> None:
+    client = http(
+        {"/v1/api/jobs/in/search/1": httpx2.Response(200, json=fixture("adzuna.json"))},
+        "https://api.adzuna.com/v1/api",
+    )
+    source = AdzunaSource(client, "id1", "key1", "in", max_calls=5)
+
+    result = await source.search(
+        JobQuery(keywords=("python developer", "data", "software"), levels=ALL_LEVELS.levels)
+    )
+
+    assert source.calls == 1  # a short page is the last page
+    url = client.seen[0]  # type: ignore[attr-defined]
+    assert "app_id=id1" in url and "app_key=key1" in url
+    assert "what_or=data+developer+python+software" in url
+    assert "sort_by=date" in url
+    junior, remote, grad = result.jobs
+    assert junior.title == "Junior Python Developer"  # highlight tags removed
+    assert junior.description.endswith("SQL…")
+    assert junior.description_is_snippet
+    assert junior.level == "entry"
+    assert junior.employment == "Full-time"
+    assert junior.company == "Acme Technologies Pvt Ltd"
+    assert remote.work_mode == "remote"  # from the title
+    assert remote.level == "senior"  # 6+ years
+    assert grad.url == "https://www.adzuna.in/land/ad/5003"
+
+
+async def test_adzuna_stays_within_its_call_budget() -> None:
+    client = http(
+        {
+            f"/v1/api/jobs/in/search/{n}": httpx2.Response(200, json=adzuna_page(n))
+            for n in (1, 2, 3)
+        },
+        "https://api.adzuna.com/v1/api",
+    )
+    source = AdzunaSource(client, "id", "key", max_calls=2)
+    result = await source.search(ALL_LEVELS)
+    assert source.calls == 2
+    assert len(result.jobs) == 2 * AdzunaSource.PER_PAGE
+
+
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        (401, "adzuna/in: the API key was rejected"),
+        (429, "adzuna/in: rate limited: the free plan's call limit is used up"),
+    ],
+)
+async def test_adzuna_errors_are_failures(status: int, message: str) -> None:
+    client = http(
+        {"/v1/api/jobs/in/search/1": httpx2.Response(status)}, "https://api.adzuna.com/v1/api"
+    )
+    result = await AdzunaSource(client, "id", "bad").search(ALL_LEVELS)
+    assert result.jobs == [] and result.failures == [message]
+
+
+def test_adzuna_is_only_built_with_a_key() -> None:
+    gh = httpx2.AsyncClient()
+    names = [s.name for s in build_sources(gh, gh, gh, Settings(adzuna_app_id=None))]
+    assert names == ["greenhouse", "lever"]
+    keyed = Settings(adzuna_app_id="id", adzuna_app_key=SecretStr("key"))
+    assert [s.name for s in build_sources(gh, gh, gh, keyed)] == ["greenhouse", "lever", "adzuna"]
+
+
+# ------------------------------------------------------------------ ranking (T5.5)
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [("Stripe, Inc.", "stripe"), ("Scale AI", "ScaleAI"), ("Acme Technologies Pvt Ltd", "Acme")],
+)
+def test_company_key(a: str, b: str) -> None:
+    assert company_key(a) == company_key(b)
+
+
+def test_yc_list_loads() -> None:
+    yc = load_yc(YC_PATH)
+    assert company_key("Stripe") in yc and company_key("Razorpay") in yc
+    assert company_key("Rubrik") not in yc
+
+
+def at(day: int) -> datetime:
+    return datetime(2026, 11, day, tzinfo=UTC)
+
+
+def test_rank_puts_yc_then_fresher_roles_then_newest() -> None:
+    yc = frozenset({company_key("Stripe")})
+    results = [
+        SearchResult(
+            jobs=[
+                job(
+                    external_id="old-yc",
+                    company="Stripe",
+                    title="Software Engineer",
+                    posted_at=at(1),
+                ),
+                job(
+                    external_id="new", company="Rubrik", title="Software Engineer", posted_at=at(20)
+                ),
+                job(
+                    external_id="intern",
+                    company="Rubrik",
+                    title="SWE Intern",
+                    level="intern",
+                    posted_at=at(2),
+                ),
+                job(
+                    external_id="newer", company="Zeta", title="Backend Engineer", posted_at=at(22)
+                ),
+            ]
+        )
+    ]
+    ranked = merge_and_rank(results, yc)
+    assert [r.job.external_id for r in ranked] == ["old-yc", "intern", "newer", "new"]
+    assert [r.yc for r in ranked] == [True, False, False, False]
+
+
+def test_duplicates_keep_the_full_description() -> None:
+    snippet = job(
+        source="adzuna",
+        external_id="a",
+        company="Stripe, Inc.",
+        location="Bengaluru",
+        description="short…",
+        description_is_snippet=True,
+    )
+    full = job(
+        external_id="g", company="Stripe", location="Bengaluru, India", description="All of it"
+    )
+    ranked = merge_and_rank([SearchResult(jobs=[snippet]), SearchResult(jobs=[full])], frozenset())
+    assert [r.job.external_id for r in ranked] == ["g"]
+
+
+def test_same_title_twice_on_one_board_is_two_postings() -> None:
+    a = job(external_id="1", title="Software Engineer")
+    b = job(external_id="2", title="Software Engineer")
+    assert len(merge_and_rank([SearchResult(jobs=[a, b])], frozenset())) == 2

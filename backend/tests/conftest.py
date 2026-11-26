@@ -80,7 +80,8 @@ async def setup_tables(engine: AsyncEngine) -> AsyncIterator[None]:
         await conn.run_sync(Base.metadata.create_all)
     yield
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE resumes CASCADE"))
+        tables = ", ".join(Base.metadata.tables)  # every table, so no test sees another's rows
+        await conn.execute(text(f"TRUNCATE TABLE {tables} CASCADE"))
 
 
 @pytest.fixture

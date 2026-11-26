@@ -1,13 +1,22 @@
 """App factory. Run locally with: uv run uvicorn app.main:app --reload --no-access-log"""
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 import httpx2
 from fastapi import FastAPI
 
 from app.adapters.compiler_client import HttpCompilerClient
 from app.adapters.github_client import GITHUB_API_URL, GitHubClient
+from app.adapters.job_sources import (
+    ADZUNA_API_URL,
+    GREENHOUSE_API_URL,
+    LEVER_API_URL,
+    build_sources,
+)
 from app.adapters.llm_client import GROQ_BASE_URL, GroqClient, LLMClient, UnconfiguredLLMClient
 from app.adapters.pdf_cache import PdfCache
 from app.api import (
@@ -15,6 +24,7 @@ from app.api import (
     applications,
     github,
     health,
+    jobs,
     match,
     metrics,
     resumes,
@@ -22,11 +32,13 @@ from app.api import (
     templates,
 )
 from app.api import compile as compile_api
+from app.api.deps import build_job_fetch_service
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
 from app.logging_config import configure_logging
 from app.middleware import request_context_middleware
+from app.services.job_fetch_service import run_on_schedule
 
 API_PREFIX = "/api/v1"
 
@@ -50,8 +62,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.llm = build_llm_client(settings, llm_http)
         github_http = build_github_http(settings)
         app.state.github = GitHubClient(github_http)
+        # Job sources (T5.4-T5.6): public JSON APIs, one pool each.
+        greenhouse_http, lever_http, adzuna_http = job_http = [
+            httpx2.AsyncClient(base_url=url, timeout=20.0)
+            for url in (GREENHOUSE_API_URL, LEVER_API_URL, ADZUNA_API_URL)
+        ]
+        app.state.job_sources = build_sources(greenhouse_http, lever_http, adzuna_http, settings)
+        scheduler: asyncio.Task[None] | None = None
+        if settings.jobs_fetch_enabled and settings.env != "test":
+            scheduler = asyncio.create_task(
+                run_on_schedule(
+                    app.state.session_factory,
+                    lambda repo: build_job_fetch_service(app.state.job_sources, repo, settings),
+                    timedelta(hours=settings.jobs_fetch_interval_hours),
+                )
+            )
         yield
-        # Shutdown: close pooled connections cleanly.
+        # Shutdown: stop the scheduler, close pooled connections cleanly.
+        if scheduler is not None:
+            scheduler.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await scheduler
+        for client in job_http:
+            await client.aclose()
         await github_http.aclose()
         await llm_http.aclose()
         await compiler_http.aclose()
@@ -71,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(applications.router, prefix=API_PREFIX)
     app.include_router(match.router, prefix=API_PREFIX)
     app.include_router(tailor.router, prefix=API_PREFIX)
+    app.include_router(jobs.router, prefix=API_PREFIX)
     return app
 
 
